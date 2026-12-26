@@ -59,15 +59,16 @@ A resposta nunca diz qual dependência falhou. O detalhe vai para o log.
 - **Edição simultânea:** a versão da linha é conferida, e o conflito devolve 409.
 - **Dado de outra pessoa:** a resposta é 404, como se ele não existisse.
 
-## Leitura do catálogo
+## Leitura e busca
 
 | Rota | Devolve |
 | --- | --- |
 | `/api/v1/titles/{slug}` | Obra e seus pratos |
 | `/api/v1/dishes/{slug}` | Prato, cenas e resumo das receitas |
 | `/api/v1/recipes/{id}` | Receita completa |
+| `/api/v1/search` | Pratos que atendem à busca, com paginação |
 
-O endpoint chama o caso de uso da Application, que lê por uma interface implementada na Infrastructure, conforme o [ADR 0006](adr/0006-data-access.md). Só o que é público é devolvido. As regras estão na [especificação do catálogo](specs/catalog.md).
+O endpoint chama o caso de uso da Application, que lê por uma interface implementada na Infrastructure, conforme o [ADR 0006](adr/0006-data-access.md). Só o que é público é devolvido. As regras estão nas especificações do [catálogo](specs/catalog.md) e da [busca](specs/search.md).
 
 ## Banco
 

@@ -15,6 +15,7 @@ docker compose up --build --wait
 - Site: http://localhost:3000
 - API: http://localhost:5080/health/ready
 - Um prato, em JSON: http://localhost:5080/api/v1/dishes/onigiri
+- Uma busca, em JSON: http://localhost:5080/api/v1/search?q=lamen
 
 Para parar, use `docker compose down`. Os dados do banco são mantidos. Se uma porta estiver ocupada, copie `.env.example` para `.env` e troque o valor.
 
