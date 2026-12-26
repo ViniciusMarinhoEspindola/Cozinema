@@ -12,11 +12,13 @@ internal static class CatalogEndpoints
     {
         services.AddSingleton<IValidator<PageRequest>, PageRequestValidator>();
         services.AddScoped<GetTitleHandler>();
+        services.AddScoped<GetDishHandler>();
     }
 
     public static void MapCatalogEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/titles/{slug}", GetTitleAsync).AllowAnonymous();
+        endpoints.MapGet("/dishes/{slug}", GetDishAsync).AllowAnonymous();
     }
 
     private static async Task<Results<Ok<TitleDetails>, ProblemHttpResult>> GetTitleAsync(
@@ -27,6 +29,13 @@ internal static class CatalogEndpoints
         int pageSize = PageRequest.DefaultSize)
     {
         var result = await handler.HandleAsync(slug, new PageRequest(page, pageSize), cancellationToken);
+        return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
+    }
+
+    private static async Task<Results<Ok<DishDetails>, ProblemHttpResult>> GetDishAsync(
+        string slug, GetDishHandler handler, CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(slug, cancellationToken);
         return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
     }
 }

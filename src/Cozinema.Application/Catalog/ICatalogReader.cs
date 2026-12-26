@@ -10,4 +10,6 @@ namespace Cozinema.Application.Catalog;
 public interface ICatalogReader
 {
     Task<TitleDetails?> FindTitleAsync(Slug slug, PageRequest page, CancellationToken cancellationToken);
+
+    Task<DishDetails?> FindDishAsync(Slug slug, CancellationToken cancellationToken);
 }

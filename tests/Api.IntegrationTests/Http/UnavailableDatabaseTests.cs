@@ -12,6 +12,7 @@ public sealed class UnavailableDatabaseTests(PostgresFixture postgres)
 
     [Theory]
     [InlineData("/api/v1/titles/aurora")]
+    [InlineData("/api/v1/dishes/pie")]
     public async Task Database_out_of_reach_returns_503_without_internal_details(string path)
     {
         // Port 1 is reserved and has no listener, so the connection is refused.
