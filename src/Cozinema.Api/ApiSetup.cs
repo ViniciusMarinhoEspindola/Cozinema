@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+using Cozinema.Api.Catalog;
 using Cozinema.Api.Health;
 using Cozinema.Api.Http;
 using Cozinema.Infrastructure;
@@ -11,7 +13,10 @@ internal static class ApiSetup
     {
         builder.Services.AddProblems();
         builder.Services.AddLoginByDefault();
+        builder.Services.ConfigureHttpJsonOptions(options =>
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         builder.Services.AddInfrastructure(builder.Configuration);
+        builder.Services.AddCatalog();
     }
 
     public static void UseApi(this WebApplication app)
@@ -22,6 +27,7 @@ internal static class ApiSetup
         app.UseAuthorization();
 
         app.MapHealthEndpoints();
+        app.MapGroup("/api/v1").MapCatalogEndpoints();
 
         // Without this, the login rule would answer 401 to addresses that do not exist.
         app.MapFallback("{*path}", () => TypedResults.NotFound()).AllowAnonymous();

@@ -1,3 +1,5 @@
+using Cozinema.Infrastructure.Database;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
@@ -40,6 +42,15 @@ public sealed class PostgresFixture : IAsyncLifetime
                 Username = user,
                 Password = password,
             }.ConnectionString;
+    }
+
+    /// <summary>Creates a database with the tables and the user of the API, but no data.</summary>
+    public async Task<TestDatabase> CreateMigratedDatabaseAsync(CancellationToken cancellationToken)
+    {
+        var database = await CreateDatabaseAsync(cancellationToken);
+        await DatabaseMigrator.RunAsync(
+            database.OwnerConnectionString, database.ApiConnectionString, NullLogger.Instance, cancellationToken);
+        return database;
     }
 }
 

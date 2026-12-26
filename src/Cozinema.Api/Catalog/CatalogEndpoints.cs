@@ -1,0 +1,32 @@
+using Cozinema.Api.Http;
+using Cozinema.Application.Catalog;
+using Cozinema.Application.Common;
+using FluentValidation;
+using Microsoft.AspNetCore.Http.HttpResults;
+
+namespace Cozinema.Api.Catalog;
+
+internal static class CatalogEndpoints
+{
+    public static void AddCatalog(this IServiceCollection services)
+    {
+        services.AddSingleton<IValidator<PageRequest>, PageRequestValidator>();
+        services.AddScoped<GetTitleHandler>();
+    }
+
+    public static void MapCatalogEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapGet("/titles/{slug}", GetTitleAsync).AllowAnonymous();
+    }
+
+    private static async Task<Results<Ok<TitleDetails>, ProblemHttpResult>> GetTitleAsync(
+        string slug,
+        GetTitleHandler handler,
+        CancellationToken cancellationToken,
+        int page = 1,
+        int pageSize = PageRequest.DefaultSize)
+    {
+        var result = await handler.HandleAsync(slug, new PageRequest(page, pageSize), cancellationToken);
+        return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
+    }
+}

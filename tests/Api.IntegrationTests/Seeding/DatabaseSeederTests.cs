@@ -159,11 +159,5 @@ public sealed class DatabaseSeederTests(PostgresFixture postgres)
         return counts;
     }
 
-    private async Task<TestDatabase> CreateMigratedAsync()
-    {
-        var database = await postgres.CreateDatabaseAsync(Cancellation);
-        await DatabaseMigrator.RunAsync(
-            database.OwnerConnectionString, database.ApiConnectionString, NullLogger.Instance, Cancellation);
-        return database;
-    }
+    private Task<TestDatabase> CreateMigratedAsync() => postgres.CreateMigratedDatabaseAsync(Cancellation);
 }
