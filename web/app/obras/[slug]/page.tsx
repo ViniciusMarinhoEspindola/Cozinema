@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/brand/site-header";
@@ -6,10 +7,33 @@ import { LoadingGrid } from "@/components/ui/loading";
 import { Pagination } from "@/components/ui/pagination";
 import { Panel } from "@/components/ui/panel";
 import { Unavailable } from "@/components/ui/unavailable";
-import { DishCard, DishGrid } from "@/features/dish";
+import { DishCard, DishGrid, shareImage } from "@/features/dish";
 import { describeTitle } from "@/features/title";
 import { getTitle } from "@/lib/api/client";
 import { parsePage } from "@/lib/page-param";
+import { pageMetadata } from "@/lib/site";
+
+export async function generateMetadata({
+  params,
+  searchParams,
+}: PageProps<"/obras/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const page = parsePage((await searchParams).pagina);
+  const result = await getTitle(slug, page);
+  if (result.status !== "ok") return {};
+
+  const { name, dishes } = result.data;
+  return pageMetadata({
+    title: `Comidas de ${name}`,
+    description: `Receitas dos pratos que aparecem em ${name}, para fazer em casa.`,
+    path: titleHref(slug, page),
+    image: shareImage(dishes.items[0]?.illustration ?? ""),
+  });
+}
+
+function titleHref(slug: string, page: number) {
+  return page > 1 ? `/obras/${slug}?pagina=${page}` : `/obras/${slug}`;
+}
 
 export default function TitlePage(props: PageProps<"/obras/[slug]">) {
   return (
@@ -36,10 +60,7 @@ async function TitleContent({
 
   const title = result.data;
   const { items, total, pageSize } = title.dishes;
-  const hrefFor = (target: number) =>
-    target > 1
-      ? `/obras/${title.slug}?pagina=${target}`
-      : `/obras/${title.slug}`;
+  const hrefFor = (target: number) => titleHref(title.slug, target);
 
   return (
     <>

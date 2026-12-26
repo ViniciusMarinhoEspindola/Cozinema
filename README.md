@@ -47,7 +47,7 @@ dotnet run --project src/Cozinema.Api
 cd web && pnpm dev
 ```
 
-O site procura a API em `http://localhost:5080`. Para usar outro endereço, defina `API_URL` em `web/.env.local`.
+O site procura a API em `http://localhost:5080`. Para usar outro endereço, defina `API_URL` em `web/.env.local`. O endereço público do site, usado em links compartilhados e no mapa do site, fica em `SITE_URL`.
 
 Para criar uma migration depois de mudar o modelo:
 

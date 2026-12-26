@@ -3,7 +3,7 @@ import { SiteHeader } from "@/components/brand/site-header";
 import { ButtonLink } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 
-export const metadata: Metadata = { title: "Não encontrado | Cozinema" };
+export const metadata: Metadata = { title: "Não encontrado" };
 
 export default function NotFound() {
   return (

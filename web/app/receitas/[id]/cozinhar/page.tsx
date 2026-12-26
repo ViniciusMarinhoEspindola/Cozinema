@@ -9,7 +9,10 @@ import { getIllustration } from "@/features/dish";
 import { getRecipe } from "@/lib/api/client";
 
 // The recipe itself is the page for search engines.
-export const metadata: Metadata = { robots: { index: false } };
+export const metadata: Metadata = {
+  title: "Modo cozinhar",
+  robots: { index: false },
+};
 
 export default function CookPage({
   params,
