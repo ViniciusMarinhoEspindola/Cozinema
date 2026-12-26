@@ -20,7 +20,11 @@ updates:
       # Major versions follow the .NET version, which is updated by hand.
       - dependency-name: "Microsoft.AspNetCore.*"
         update-types: ["version-update:semver-major"]
-      - dependency-name: Npgsql
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: dotnet-ef
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql*"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
