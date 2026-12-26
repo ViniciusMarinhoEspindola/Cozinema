@@ -55,6 +55,7 @@ public sealed class LoginByDefaultTests(PostgresFixture postgres)
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
         Assert.Equal("unauthenticated", problem.GetProperty("code").GetString());
     }
