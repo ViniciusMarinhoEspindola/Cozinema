@@ -18,7 +18,6 @@ internal sealed class IngredientConfiguration : IEntityTypeConfiguration<Ingredi
         builder.HasIndex(ingredient => ingredient.Name).IsUnique();
         builder.Property(ingredient => ingredient.Name).HasMaxLength(Ingredient.MaxNameLength);
 
-        // NULL means that nobody reviewed the ingredient. An empty array means reviewed, without allergens.
         builder.PrimitiveCollection(ingredient => ingredient.Allergens)
             .ElementType(element => element.HasConversion<string>());
     }

@@ -20,7 +20,7 @@ O prato da cena e a receita são separados: um prato existe uma vez e pode ter v
 | `Recipe` | dish_id, name, description, servings, minutes, difficulty, contains_alcohol, status | Porções e minutos positivos. Só `Published` é pública |
 | `RecipeIngredient` | recipe_id, position, ingredient_id, quantity, unit, note, substitute | Quantidade positiva, com até 3 casas decimais, ou vazia ("a gosto"). Unidade só com quantidade, e vazia para o que se conta, como ovos. Substituto é texto livre |
 | `RecipeStep` | recipe_id, position, text, timer_seconds | De 1 a 30 passos. Timer positivo ou vazio |
-| `Ingredient` | name, allergens | Nome único. Ver [alérgenos](#alérgenos) |
+| `Ingredient` | name, allergens, allergens_reviewed | Nome único. Ver [alérgenos](#alérgenos) |
 
 - IDs são UUID v7. Enums são texto, com `CHECK` no banco.
 - `unit` é uma lista fechada em inglês. O site traduz.
@@ -55,13 +55,14 @@ A lista é fechada e segue o Anexo III da RDC 727/2022 da Anvisa, sem o látex, 
 
 A norma está em revisão na Anvisa. Confira o texto vigente antes de preencher os ingredientes.
 
-Em `Ingredient.allergens`, vazio e "nenhum" são diferentes:
+O ingrediente guarda duas informações separadas: `allergens`, com os alérgenos conhecidos, e `allergens_reviewed`, que diz se a lista está completa. Nenhuma tem valor padrão.
 
-| Valor | Significado |
-| --- | --- |
-| `NULL` | Ninguém revisou |
-| `{}` | Revisado, sem alérgeno da lista |
-| `{Eggs, Milk}` | Revisado, contém esses |
+| `allergens` | `allergens_reviewed` | Significado |
+| --- | --- | --- |
+| `{}` | `false` | Ninguém revisou |
+| `{Cereals}` | `false` | Contém trigo, e pode conter mais. É o caso de produto que varia por marca, como pão de forma |
+| `{}` | `true` | Revisado, sem alérgeno da lista |
+| `{Eggs, Milk}` | `true` | Revisado, contém só esses |
 
 A receita resume os seus ingredientes. **Basta um não revisado para a receita inteira voltar como `Incomplete`.** Os alérgenos já conhecidos continuam na resposta, porque escondê-los seria pior.
 
@@ -119,7 +120,8 @@ O 404 é igual nos dois casos da primeira linha, para não revelar que um rascun
 Sete pratos servem para desenvolver e demonstrar. O comando `seed`:
 
 - roda com o usuário restrito da API;
-- identifica cada registro pela chave natural (slug ou nome) e só insere o que falta, então rodar de novo não duplica nem sobrescreve o que foi editado;
+- identifica obra e prato pelo slug, e ingrediente pelo nome, e só insere o que falta. Rodar de novo não duplica nem sobrescreve o que foi editado;
+- trata o prato como unidade: cenas e receitas entram junto com ele. Assim, uma receita renomeada ou apagada não volta;
 - grava tudo em uma transação, ou nada;
 - recusa o ambiente de produção, a menos que receba `--allow-production`.
 
@@ -132,7 +134,7 @@ Dado de obra só entra com fonte conferida:
 - **Cena:** texto curto e próprio, só com o que a fonte confirma. Sem cópia de sinopse ou diálogo. Sem fonte clara, fica vazia.
 - **Minuto:** sempre vazio e `Unverified`.
 
-O pull request da carga traz uma tabela com prato, dado, valor, link e situação (confirmado, divergente ou vazio). Traz também os alérgenos propostos por ingrediente. Os dois passam por revisão humana antes do merge.
+O pull request da carga traz uma tabela com prato, dado, valor, link e situação (confirmado, divergente ou vazio). Traz também os alérgenos propostos por ingrediente. Produto que varia por marca entra só com os alérgenos certos e como não revisado. Os dois passam por revisão humana antes do merge.
 
 ## Testes previstos
 
@@ -144,7 +146,7 @@ O pull request da carga traz uma tabela com prato, dado, valor, link e situaçã
 | Prato só com rascunho e prato sem cena: 404 e ausente da obra | Integração |
 | Minuto preenchido e `Unverified`: não aparece na resposta | Integração |
 | Todos os ingredientes revisados: `Complete`. Um não revisado entre vários: `Incomplete`, com os conhecidos em `contains` | Unidade e integração |
-| Ingrediente `NULL` e ingrediente `{}` dão resultados diferentes | Integração |
+| Lista vazia não revisada e lista vazia revisada dão resultados diferentes | Integração |
 | `substitutesCovered: false` presente em receita com e sem substituto | Integração |
 | `containsAlcohol` verdadeiro e falso, na receita e no resumo. Gravar sem o valor é recusado pelo banco | Integração |
 | Endpoint sem marcação devolve 401, e as rotas públicas são só as esperadas | Integração |

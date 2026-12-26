@@ -6,6 +6,10 @@ public enum AllergenReviewStatus
     Complete,
 }
 
+/// <param name="Allergens">Allergens known so far.</param>
+/// <param name="Reviewed">Whether the list is complete.</param>
+public sealed record IngredientAllergens(IReadOnlyCollection<Allergen> Allergens, bool Reviewed);
+
 /// <summary>What is known about the allergens of a recipe.</summary>
 public sealed record AllergenSummary
 {
@@ -20,14 +24,13 @@ public sealed record AllergenSummary
     /// <summary>Known allergens, also present when the review is incomplete.</summary>
     public IReadOnlyList<Allergen> Contains { get; }
 
-    /// <param name="ingredients">Allergens of each ingredient. Null means that nobody reviewed the ingredient.</param>
-    public static AllergenSummary From(IReadOnlyCollection<IReadOnlyCollection<Allergen>?> ingredients)
+    public static AllergenSummary From(IReadOnlyCollection<IngredientAllergens> ingredients)
     {
         // One ingredient without review is enough. Without ingredients, nothing was reviewed.
-        var complete = ingredients.Count > 0 && ingredients.All(allergens => allergens is not null);
+        var complete = ingredients.Count > 0 && ingredients.All(ingredient => ingredient.Reviewed);
 
         return new AllergenSummary(
             complete ? AllergenReviewStatus.Complete : AllergenReviewStatus.Incomplete,
-            [.. ingredients.SelectMany(allergens => allergens ?? []).Distinct().Order()]);
+            [.. ingredients.SelectMany(ingredient => ingredient.Allergens).Distinct().Order()]);
     }
 }

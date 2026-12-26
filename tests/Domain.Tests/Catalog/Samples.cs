@@ -17,6 +17,6 @@ internal static class Samples
         Domain.Catalog.Dish.Create(Slug(), "Sample dish", DishCategory.Food, Slug()).ShouldSucceed();
 
     public static Ingredient Ingredient() =>
-        Domain.Catalog.Ingredient.Create("Sample ingredient", allergens: null).ShouldSucceed();
+        Domain.Catalog.Ingredient.Create("Sample ingredient", [], allergensReviewed: false).ShouldSucceed();
 }
 

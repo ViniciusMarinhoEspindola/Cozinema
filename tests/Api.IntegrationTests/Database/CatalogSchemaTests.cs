@@ -41,11 +41,13 @@ public sealed class CatalogSchemaTests(CatalogSchemaTests.CatalogDatabase databa
     {
         await using var context = database.CreateContext();
 
-        var ingredients = await context.Ingredients.ToDictionaryAsync(i => i.Name, i => i.Allergens, Cancellation);
+        var ingredients = await context.Ingredients.ToDictionaryAsync(i => i.Name, Cancellation);
 
-        Assert.Null(ingredients["not reviewed"]);
-        Assert.Equal([], ingredients["no allergens"]);
-        Assert.Equal([Allergen.Eggs, Allergen.Milk], ingredients["with allergens"]);
+        Assert.False(ingredients["not reviewed"].AllergensReviewed);
+        Assert.Equal([Allergen.Cereals], ingredients["not reviewed"].Allergens);
+        Assert.True(ingredients["no allergens"].AllergensReviewed);
+        Assert.Equal([], ingredients["no allergens"].Allergens);
+        Assert.Equal([Allergen.Eggs, Allergen.Milk], ingredients["with allergens"].Allergens);
     }
 
     [Theory]
@@ -104,6 +106,19 @@ public sealed class CatalogSchemaTests(CatalogSchemaTests.CatalogDatabase databa
         Assert.Equal(constraint, error.ConstraintName);
     }
 
+    [Theory]
+    [InlineData("name, allergens", "'extra', '{}'", "allergens_reviewed")]
+    [InlineData("name, allergens_reviewed", "'extra', true", "allergens")]
+    public async Task Allergens_have_no_default_value(string columns, string values, string missing)
+    {
+        await using var dataSource = NpgsqlDataSource.Create(database.ConnectionString);
+
+        var error = await Assert.ThrowsAsync<PostgresException>(() => dataSource.ExecuteAsync(
+            $"INSERT INTO ingredients (id, {columns}) VALUES (gen_random_uuid(), {values})", Cancellation));
+
+        Assert.Equal((PostgresErrorCodes.NotNullViolation, missing), (error.SqlState, error.ColumnName));
+    }
+
     [Fact]
     public async Task Alcohol_has_no_default_value()
     {
@@ -143,15 +158,15 @@ public sealed class CatalogSchemaTests(CatalogSchemaTests.CatalogDatabase databa
             Value(appearance.SetStart(60));
             Value(appearance.VerifyTiming(DateTimeOffset.UtcNow));
 
-            var ingredient = Value(Ingredient.Create("with allergens", [Allergen.Milk, Allergen.Eggs]));
+            var ingredient = Value(Ingredient.Create("with allergens", [Allergen.Milk, Allergen.Eggs], true));
             var recipe = Value(Recipe.Create(dish, "Sample", 1, 10, Difficulty.Easy, containsAlcohol: true));
             Value(recipe.AddIngredient(ingredient, 0.5m, Unit.Cup));
             Value(recipe.AddStep("Mix."));
 
             context.AddRange(series, movie, dish, recipe, ingredient);
             context.AddRange(
-                Value(Ingredient.Create("no allergens", [])),
-                Value(Ingredient.Create("not reviewed", allergens: null)));
+                Value(Ingredient.Create("no allergens", [], true)),
+                Value(Ingredient.Create("not reviewed", [Allergen.Cereals], false)));
             await context.SaveChangesAsync(Cancellation);
         }
 
