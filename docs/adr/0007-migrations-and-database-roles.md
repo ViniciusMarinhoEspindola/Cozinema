@@ -1,6 +1,6 @@
 # 0007: Migrations em serviço separado e usuário restrito para a API
 
-- **Status:** aceita, ainda não implementada
+- **Status:** aceita. O `seed` ainda não foi implementado
 - **Data:** 2026-12-26
 
 ## Contexto
@@ -18,7 +18,7 @@ As migrations rodam em um serviço separado, com a mesma imagem da API, que term
 
 ### Comandos
 
-- **`migrate`** aplica as migrations, cria ou atualiza o `cozinema_api` e concede a ele `SELECT`, `INSERT`, `UPDATE` e `DELETE` nas tabelas do catálogo. O histórico de migrations fica de fora. Pode rodar várias vezes.
+- **`migrate`** aplica as migrations, cria ou atualiza o `cozinema_api` e concede a ele `SELECT`, `INSERT`, `UPDATE` e `DELETE` nas tabelas do catálogo. O histórico de migrations fica de fora. Recusa um `cozinema_api` que seja administrador, dono de algum objeto ou membro de outro papel, porque revogar permissões não alcançaria esses casos. Pode rodar várias vezes.
 - **`seed`** carrega os dados de desenvolvimento. É um passo à parte, descrito na [especificação do catálogo](../specs/catalog.md#carga-de-desenvolvimento).
 
 Fora do Docker, `dotnet run --project src/Cozinema.Api -- migrate` faz o mesmo.
