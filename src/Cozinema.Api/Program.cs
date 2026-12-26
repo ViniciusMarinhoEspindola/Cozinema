@@ -1,6 +1,5 @@
+using Cozinema.Api;
 using Cozinema.Api.Commands;
-using Cozinema.Api.Health;
-using Cozinema.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,15 +18,10 @@ if (args is [var command, ..] && !command.StartsWith('-') && !command.Contains('
     }
 }
 
-builder.Services.AddProblemDetails();
-builder.Services.AddInfrastructure(builder.Configuration);
+builder.AddApi();
 
 var app = builder.Build();
-
-app.UseExceptionHandler();
-app.UseStatusCodePages();
-
-app.MapHealthEndpoints();
+app.UseApi();
 
 await app.RunAsync();
 return 0;
