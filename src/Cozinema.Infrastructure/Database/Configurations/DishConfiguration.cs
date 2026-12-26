@@ -21,6 +21,9 @@ internal sealed class DishConfiguration : IEntityTypeConfiguration<Dish>
         builder.Property(dish => dish.Name).HasMaxLength(Dish.MaxNameLength);
         builder.Property(dish => dish.SearchTerms).HasMaxLength(Dish.MaxSearchTermsLength);
 
+        builder.HasSearchColumn("SearchName", "name");
+        builder.HasSearchColumn("SearchExtra", "coalesce(search_terms, '')");
+
         builder.HasMany(dish => dish.Appearances)
             .WithOne()
             .HasForeignKey(appearance => appearance.DishId)

@@ -52,6 +52,28 @@ public sealed class PostgresFixture : IAsyncLifetime
             database.OwnerConnectionString, database.ApiConnectionString, NullLogger.Instance, cancellationToken);
         return database;
     }
+
+    /// <summary>Copies a database into a new empty one with pg_dump, as a backup would.</summary>
+    public async Task<TestDatabase> BackUpAndRestoreAsync(TestDatabase source, CancellationToken cancellationToken)
+    {
+        var name = new NpgsqlConnectionStringBuilder(source.OwnerConnectionString).Database!;
+        var restored = $"{name}_restored";
+        await using var server = NpgsqlDataSource.Create(ConnectionString);
+        await server.ExecuteAsync($"CREATE DATABASE {restored}", cancellationToken);
+
+        var result = await _container.ExecAsync(
+            [
+                "bash", "-c",
+                $"set -o pipefail; pg_dump -U postgres {name} | psql -U postgres -d {restored} -q -1 -v ON_ERROR_STOP=1",
+            ],
+            cancellationToken);
+        Assert.True(result.ExitCode == 0, result.Stderr);
+
+        return new TestDatabase(In(source.OwnerConnectionString), In(source.ApiConnectionString));
+
+        string In(string connectionString) =>
+            new NpgsqlConnectionStringBuilder(connectionString) { Database = restored }.ConnectionString;
+    }
 }
 
 public sealed record TestDatabase(string OwnerConnectionString, string ApiConnectionString);

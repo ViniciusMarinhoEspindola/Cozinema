@@ -23,6 +23,7 @@ internal sealed class CozinemaDbContext(DbContextOptions<CozinemaDbContext> opti
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        SearchFunctions.Map(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CozinemaDbContext).Assembly);
         SnakeCaseNames.Apply(modelBuilder.Model);
     }

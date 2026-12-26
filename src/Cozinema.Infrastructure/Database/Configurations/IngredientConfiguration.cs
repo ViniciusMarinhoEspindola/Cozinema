@@ -20,5 +20,7 @@ internal sealed class IngredientConfiguration : IEntityTypeConfiguration<Ingredi
 
         builder.PrimitiveCollection(ingredient => ingredient.Allergens)
             .ElementType(element => element.HasConversion<string>());
+
+        builder.HasSearchColumn("SearchText", "name");
     }
 }
