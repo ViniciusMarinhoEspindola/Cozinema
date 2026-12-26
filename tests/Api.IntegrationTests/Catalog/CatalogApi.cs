@@ -141,36 +141,10 @@ public sealed class CatalogApi(PostgresFixture postgres) : IAsyncLifetime
 
             Value(recipe.AddStep("Mix."));
             Value(recipe.AddStep("Bake.", 600));
-            Move(recipe, status);
+            RecipeStatuses.Move(recipe, status);
             context.Recipes.Add(recipe);
             _recipes.Add(name, recipe.Id);
         }
-    }
-
-    private static void Move(Recipe recipe, RecipeStatus status)
-    {
-        if (status == RecipeStatus.Draft)
-        {
-            return;
-        }
-
-        Value(recipe.Submit());
-        if (status == RecipeStatus.Rejected)
-        {
-            Value(recipe.Reject());
-        }
-
-        if (status is RecipeStatus.Published or RecipeStatus.Archived)
-        {
-            Value(recipe.Publish());
-        }
-
-        if (status == RecipeStatus.Archived)
-        {
-            Value(recipe.Archive());
-        }
-
-        Assert.Equal(status, recipe.Status);
     }
 
     private static T Value<T>(Result<T> result)

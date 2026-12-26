@@ -2,7 +2,7 @@ using FluentValidation;
 
 namespace Cozinema.Application.Common;
 
-public sealed record PageRequest(int Page = 1, int PageSize = PageRequest.DefaultSize)
+public record PageRequest(int Page = 1, int PageSize = PageRequest.DefaultSize)
 {
     public const int DefaultSize = 20;
     public const int MaxSize = 50;

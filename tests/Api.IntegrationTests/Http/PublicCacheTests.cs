@@ -10,7 +10,7 @@ public sealed class PublicCacheTests(CatalogApi api) : IClassFixture<CatalogApi>
     [Fact]
     public async Task Every_public_read_has_an_etag_and_answers_304_when_it_did_not_change()
     {
-        string[] paths = ["/api/v1/titles/aurora", "/api/v1/dishes/pie", $"/api/v1/recipes/{api.Recipes["Classic"]}"];
+        string[] paths = ["/api/v1/titles/aurora", "/api/v1/dishes/pie", "/api/v1/search", $"/api/v1/recipes/{api.Recipes["Classic"]}"];
         foreach (var path in paths)
         {
             using var first = await SendAsync(path);

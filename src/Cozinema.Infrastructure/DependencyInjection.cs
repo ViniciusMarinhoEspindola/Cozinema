@@ -1,6 +1,8 @@
 using Cozinema.Application.Catalog;
+using Cozinema.Application.Search;
 using Cozinema.Infrastructure.Catalog;
 using Cozinema.Infrastructure.Database;
+using Cozinema.Infrastructure.Search;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +33,7 @@ public static class DependencyInjection
         services.AddDbContext<CozinemaDbContext>((provider, options) =>
             options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
         services.AddScoped<ICatalogReader, CatalogReader>();
+        services.AddScoped<ISearchReader, SearchReader>();
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", tags: [ReadyTag], timeout: DatabaseCheckTimeout);
 
