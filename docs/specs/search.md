@@ -50,13 +50,13 @@ Ingrediente que só existe em receita não publicada não acha o prato. Substitu
 
 A busca exata, que aceita parte de palavra, vem primeiro. **Só quando ela não acha nada** a aproximada é tentada, com as mesmas regras de cena. Assim, um erro nunca piora uma busca que já funciona.
 
-- A aproximação compara trigramas com `word_similarity` e corte de 0,5.
+- A aproximação compara trigramas com `word_similarity` e aceita só valores acima de 0,5.
 - Vale para palavras de 4 letras ou mais. As menores continuam exatas.
 - Temporada, episódio e filtros nunca são aproximados.
 
-O corte veio de um ensaio no PostgreSQL 18: "lamem" fica com 0,67 de "lamen", "ratatuille" com 0,64 de "ratatouille" e "omelte" com 0,57 de "omelete". Abaixo dele ficam pares sem relação, como "bacon" e "balcão", com 0,33.
+O corte veio de um ensaio no PostgreSQL 18: "lamem" fica com 0,67 de "lamen", "ratatuille" com 0,64 de "ratatouille" e "omelte" com 0,57 de "omelete". Pares sem relação ficam nele ou abaixo: "lamem" e "em lata" têm exatamente 0,50, e "bacon" e "balcão", 0,33.
 
-**Limitação conhecida:** erro no começo de palavra curta e letras trocadas podem não ser encontrados. "becon" e "freinds" ficam com 0,33, o mesmo valor de pares sem relação. Baixar o corte traria pratos errados.
+**Limitação conhecida:** erro no começo ou no meio de palavra curta e letras trocadas podem não ser encontrados. "becon" e "freinds" ficam com 0,33, o mesmo valor de pares sem relação. Baixar o corte traria pratos errados.
 
 ## Resposta
 
@@ -86,18 +86,19 @@ O corte veio de um ensaio no PostgreSQL 18: "lamem" fica com 0,67 de "lamen", "r
 - `approximate` avisa que o resultado veio da busca aproximada.
 - Ordem: palavra encontrada no nome do prato, depois no nome da obra, depois no resto. O desempate é nome e slug, então a paginação é estável.
 - O texto da cena não vem aqui, porque pode ter spoiler.
+- Tem `ETag`, como as [leituras do catálogo](catalog.md#leitura).
 
 ## Como falha
 
 | Situação | Resposta |
 | --- | --- |
 | Nada encontrado, ou página além do fim | 200 com `items` vazio |
-| Texto ou número de palavras acima do limite, filtro ou página inválidos | 400, `invalid_request`, com o campo |
+| Texto ou número de palavras acima do limite, filtro ou página inválidos | 400, `invalid_request`. Traz o campo, exceto quando o valor nem é do tipo esperado, como `page=abc` |
 | Banco fora do ar ou consulta acima do tempo limite | 503, `service_unavailable` |
 
 ## Índice
 
-As colunas de busca de obra, prato e ingrediente são geradas pelo banco, em minúsculas e sem acento, com índice GIN de trigramas. Por serem geradas, nunca ficam desatualizadas.
+As colunas de busca de obra, prato e ingrediente são geradas pelo banco, em minúsculas e sem acento, com índice GIN de trigramas. Por serem geradas, nunca ficam desatualizadas. A busca exata pode usar o índice. A aproximada lê a tabela toda, e por isso só roda quando a exata não acha nada.
 
 Coluna gerada exige função `IMMUTABLE`, e `unaccent` não é. Uma função própria a envolve, **com o esquema explícito em tudo**: na função, no dicionário e nas chamadas.
 
@@ -117,7 +118,7 @@ O texto recebido vai sempre como parâmetro, com `%`, `_` e `\` escapados.
 | --- | --- |
 | Leitura do texto: cada formato de episódio, palavras vazias e limites | Unidade |
 | Prato em duas obras: todas as linhas da tabela de exemplo, mais os filtros `type` e `anime` cruzados | Integração |
-| O mesmo cruzamento na busca aproximada, como `aurra t1 e2` | Integração |
+| O mesmo cruzamento na busca aproximada, como `aurorra t1 e2` | Integração |
 | A cena devolvida é a que atendeu à busca | Integração |
 | Acento e maiúscula não mudam o resultado | Integração |
 | Erro de digitação acha o prato e marca `approximate`. Com resultado exato, a aproximada não roda | Integração |
@@ -128,8 +129,8 @@ O texto recebido vai sempre como parâmetro, com `%`, `_` e `\` escapados.
 
 ### Aceite, com a carga de desenvolvimento
 
-- `lamen` e `bacon` acham os pratos certos.
-- Uma busca por obra, temporada e episódio só entra como teste depois que o episódio for confirmado pelas [regras de fontes](catalog.md#fontes). Até lá, a regra é provada com obras fictícias.
+- `friends t5 e9`, `lamen` e `bacon` acham o prato certo, e só ele. O episódio foi confirmado pelas [regras de fontes](catalog.md#fontes).
+- `lamem`, `ratatuille` e `omelte` acham o prato certo na busca aproximada.
 
 ## Fora do escopo
 

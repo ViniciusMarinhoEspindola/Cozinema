@@ -10,10 +10,13 @@ namespace Cozinema.Infrastructure.Search;
 
 internal sealed class SearchReader(CozinemaDbContext context) : ISearchReader
 {
+    // Words with nothing in common reach this value, so a match is above it. See docs/specs/search.md.
+    private const double MinSimilarity = 0.5;
+
     public async Task<PagedList<FoundDish>> SearchAsync(
-        SearchCriteria criteria, PageRequest page, CancellationToken cancellationToken)
+        SearchCriteria criteria, bool approximate, PageRequest page, CancellationToken cancellationToken)
     {
-        var matches = Match(criteria);
+        var matches = Match(criteria, approximate);
         var total = await matches.Select(match => match.Dish.Id).Distinct().CountAsync(cancellationToken);
 
         var words = criteria.Text.Words;
@@ -21,10 +24,21 @@ internal sealed class SearchReader(CozinemaDbContext context) : ISearchReader
             .Select(match => new
             {
                 match.Dish.Id,
-                Rank = words.Any(word => EF.Functions.Like(
-                    EF.Property<string>(match.Dish, "SearchName"), SearchFunctions.Pattern(word), "\\")) ? 0
-                    : words.Any(word => EF.Functions.Like(
-                        EF.Property<string>(match.Title, "SearchText"), SearchFunctions.Pattern(word), "\\")) ? 1
+                Rank =
+                    words.Any(word =>
+                        EF.Functions.Like(
+                            EF.Property<string>(match.Dish, "SearchName"), SearchFunctions.Pattern(word), "\\")
+                        || (approximate && word.Length >= SearchText.MinApproximateLength
+                            && EF.Functions.TrigramsWordSimilarity(
+                                SearchFunctions.Normalize(word),
+                                EF.Property<string>(match.Dish, "SearchName")) > MinSimilarity)) ? 0
+                    : words.Any(word =>
+                        EF.Functions.Like(
+                            EF.Property<string>(match.Title, "SearchText"), SearchFunctions.Pattern(word), "\\")
+                        || (approximate && word.Length >= SearchText.MinApproximateLength
+                            && EF.Functions.TrigramsWordSimilarity(
+                                SearchFunctions.Normalize(word),
+                                EF.Property<string>(match.Title, "SearchText")) > MinSimilarity)) ? 1
                     : 2,
             })
             .GroupBy(match => match.Id)
@@ -76,7 +90,7 @@ internal sealed class SearchReader(CozinemaDbContext context) : ISearchReader
     }
 
     /// <summary>Scenes that match everything. Each condition is about the same scene.</summary>
-    private IQueryable<SceneMatch> Match(SearchCriteria criteria)
+    private IQueryable<SceneMatch> Match(SearchCriteria criteria, bool approximate)
     {
         var matches =
             from appearance in context.Set<Appearance>().AsNoTracking()
@@ -113,21 +127,27 @@ internal sealed class SearchReader(CozinemaDbContext context) : ISearchReader
 
         foreach (var word in criteria.Text.Words)
         {
-            // One query for each place, so each one can use its own index.
+            var similar = approximate && word.Length >= SearchText.MinApproximateLength;
+
+            // One query for each place, so an exact search can use the index of each one.
             var titles = context.Titles
-                .Where(title => EF.Functions.Like(
-                    EF.Property<string>(title, "SearchText"), SearchFunctions.Pattern(word), "\\"))
+                .Where(title => EF.Functions.Like(EF.Property<string>(title, "SearchText"), SearchFunctions.Pattern(word), "\\")
+                    || (similar && EF.Functions.TrigramsWordSimilarity(
+                        SearchFunctions.Normalize(word), EF.Property<string>(title, "SearchText")) > MinSimilarity))
                 .Select(title => title.Id);
             var dishes = context.Dishes
-                .Where(dish => EF.Functions.Like(
-                        EF.Property<string>(dish, "SearchName"), SearchFunctions.Pattern(word), "\\")
-                    || EF.Functions.Like(
-                        EF.Property<string>(dish, "SearchExtra"), SearchFunctions.Pattern(word), "\\"))
+                .Where(dish => EF.Functions.Like(EF.Property<string>(dish, "SearchName"), SearchFunctions.Pattern(word), "\\")
+                    || (similar && EF.Functions.TrigramsWordSimilarity(
+                        SearchFunctions.Normalize(word), EF.Property<string>(dish, "SearchName")) > MinSimilarity)
+                    || EF.Functions.Like(EF.Property<string>(dish, "SearchExtra"), SearchFunctions.Pattern(word), "\\")
+                    || (similar && EF.Functions.TrigramsWordSimilarity(
+                        SearchFunctions.Normalize(word), EF.Property<string>(dish, "SearchExtra")) > MinSimilarity))
                 .Select(dish => dish.Id);
             var cooked =
                 from ingredient in context.Ingredients
-                where EF.Functions.Like(
-                    EF.Property<string>(ingredient, "SearchText"), SearchFunctions.Pattern(word), "\\")
+                where EF.Functions.Like(EF.Property<string>(ingredient, "SearchText"), SearchFunctions.Pattern(word), "\\")
+                    || (similar && EF.Functions.TrigramsWordSimilarity(
+                        SearchFunctions.Normalize(word), EF.Property<string>(ingredient, "SearchText")) > MinSimilarity)
                 join item in context.Set<RecipeIngredient>() on ingredient.Id equals item.IngredientId
                 join recipe in context.Recipes on item.RecipeId equals recipe.Id
                 where recipe.Status == RecipeStatus.Published
