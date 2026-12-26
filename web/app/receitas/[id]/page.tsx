@@ -6,7 +6,13 @@ import { Loading } from "@/components/ui/loading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Unavailable } from "@/components/ui/unavailable";
 import { DishIllustration, getIllustration } from "@/features/dish";
-import { difficultyLabels, formatTimer, Ingredients } from "@/features/recipe";
+import {
+  AlcoholWarning,
+  Allergens,
+  difficultyLabels,
+  formatTimer,
+  Ingredients,
+} from "@/features/recipe";
 import { getRecipe } from "@/lib/api/client";
 
 export default function RecipePage({ params }: PageProps<"/receitas/[id]">) {
@@ -68,10 +74,12 @@ async function RecipeContent({
           />
           <Fact name="Passos" value={String(recipe.steps.length)} />
         </dl>
+        {recipe.containsAlcohol && <AlcoholWarning />}
         <Ingredients
           ingredients={recipe.ingredients}
           originalServings={recipe.servings}
         />
+        <Allergens recipe={recipe} />
         <section>
           <h2 className="mb-2 text-2xl">Preparo</h2>
           <ol className="list-decimal pl-6 marker:font-bold">
