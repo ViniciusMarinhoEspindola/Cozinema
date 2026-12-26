@@ -36,6 +36,8 @@ expect "ready" 200 "$(status "$api/health/ready")"
 expect "tables of the catalog" 8 "$(query "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename NOT LIKE '\_\_%';")"
 
 expect "dishes" 7 "$(query "SELECT count(*) FROM dishes;")"
+expect "public dish" 200 "$(status "$api/api/v1/dishes/onigiri")"
+expect "unknown dish" 404 "$(status "$api/api/v1/dishes/unknown")"
 
 # Only "migrate" may know the owner of the database.
 expect "database settings of the seed" ConnectionStrings__Database \
@@ -56,6 +58,7 @@ expect "dishes after a second seed" 7 "$(query "SELECT count(*) FROM dishes;")"
 docker compose stop db
 expect "live without database" 200 "$(status "$api/health/live")"
 expect "ready without database" 503 "$(status "$api/health/ready")"
+expect "dish without database" 503 "$(status "$api/api/v1/dishes/onigiri")"
 
 # Without its history, the first migration runs again and fails because the tables exist.
 docker compose down
