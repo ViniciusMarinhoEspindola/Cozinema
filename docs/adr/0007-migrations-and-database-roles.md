@@ -1,6 +1,6 @@
 # 0007: Migrations em serviço separado e usuário restrito para a API
 
-- **Status:** aceita. O `seed` ainda não foi implementado
+- **Status:** aceita
 - **Data:** 2026-12-26
 
 ## Contexto
