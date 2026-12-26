@@ -57,7 +57,9 @@ public sealed class Appearance
         }
 
         TimingStatus = TimingStatus.Verified;
-        VerifiedAt = verifiedAt;
+
+        // The database only stores UTC.
+        VerifiedAt = verifiedAt.ToUniversalTime();
         return TimingStatus;
     }
 }

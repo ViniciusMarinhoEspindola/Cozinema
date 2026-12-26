@@ -137,6 +137,8 @@ public sealed class RecipeTests
 
         recipe.AddIngredient(Samples.Ingredient(), 0).ShouldFail("recipe_ingredient.quantity.invalid");
         recipe.AddIngredient(Samples.Ingredient(), -1).ShouldFail("recipe_ingredient.quantity.invalid");
+        recipe.AddIngredient(Samples.Ingredient(), 0.0004m).ShouldFail("recipe_ingredient.quantity.invalid");
+        recipe.AddIngredient(Samples.Ingredient(), 1_000_000).ShouldFail("recipe_ingredient.quantity.invalid");
         Assert.Null(recipe.AddIngredient(Samples.Ingredient()).ShouldSucceed().Quantity);
         Assert.Equal(0.5m, recipe.AddIngredient(Samples.Ingredient(), 0.5m, Unit.Cup).ShouldSucceed().Quantity);
 

@@ -18,7 +18,7 @@ O prato da cena e a receita são separados: um prato existe uma vez e pode ter v
 | `Dish` | slug, name, category, illustration, search_terms | Slug único. `category` é `Food` ou `Drink`. `illustration` é uma chave interna. `search_terms` só serve à busca |
 | `Appearance` | dish_id, title_id, episode_id, scene, starts_at_seconds, media_version, timing_status, verified_at | Liga o prato à obra. O episódio é da mesma obra, e fica vazio em filme ou quando não foi confirmado |
 | `Recipe` | dish_id, name, description, servings, minutes, difficulty, contains_alcohol, status | Porções e minutos positivos. Só `Published` é pública |
-| `RecipeIngredient` | recipe_id, position, ingredient_id, quantity, unit, note, substitute | Quantidade positiva ou vazia ("a gosto"). Unidade só com quantidade, e vazia para o que se conta, como ovos. Substituto é texto livre |
+| `RecipeIngredient` | recipe_id, position, ingredient_id, quantity, unit, note, substitute | Quantidade positiva, com até 3 casas decimais, ou vazia ("a gosto"). Unidade só com quantidade, e vazia para o que se conta, como ovos. Substituto é texto livre |
 | `RecipeStep` | recipe_id, position, text, timer_seconds | De 1 a 30 passos. Timer positivo ou vazio |
 | `Ingredient` | name, allergens | Nome único. Ver [alérgenos](#alérgenos) |
 
