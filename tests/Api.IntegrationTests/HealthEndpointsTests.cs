@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace Cozinema.Api.IntegrationTests;
 
-public sealed class HealthEndpointsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class HealthEndpointsTests(PostgresFixture postgres)
 {
     // Port 1 is reserved and has no listener, so the connection is refused.
     private const string UnreachableDatabase =
