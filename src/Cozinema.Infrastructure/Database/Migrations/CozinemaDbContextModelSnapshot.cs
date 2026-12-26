@@ -181,8 +181,13 @@ namespace Cozinema.Infrastructure.Database.Migrations
                         .HasColumnName("id");
 
                     b.PrimitiveCollection<string[]>("Allergens")
+                        .IsRequired()
                         .HasColumnType("text[]")
                         .HasColumnName("allergens");
+
+                    b.Property<bool>("AllergensReviewed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allergens_reviewed");
 
                     b.Property<string>("Name")
                         .IsRequired()
