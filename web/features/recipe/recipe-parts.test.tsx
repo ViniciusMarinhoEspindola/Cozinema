@@ -3,6 +3,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { components } from "@/lib/api/schema";
 import { Ingredients } from "./ingredients";
 import { formatTimer } from "./labels";
+import { SceneTimes } from "./scene-times";
 import { Allergens } from "./warnings";
 
 let address = "";
@@ -104,6 +105,40 @@ test("the servings of the address change only the quantities, with a warning", (
   expect(render()).toContain("600 g");
   expect(render()).toContain("3 porções");
   expect(render()).toContain("original, para 2 porções");
+});
+
+test("only a scene with a time is shown", () => {
+  const appearance = {
+    title: {
+      slug: "aurora",
+      name: "Aurora",
+      type: "Movie",
+      isAnime: false,
+      year: null,
+    },
+    season: null,
+    episode: null,
+    scene: "O final da história.",
+    mediaVersion: null,
+  } as const;
+  const render = (
+    ...appearances: components["schemas"]["AppearanceDetails"][]
+  ) =>
+    renderToStaticMarkup(
+      <SceneTimes appearances={appearances} recipeMinutes={10} />,
+    );
+
+  expect(render(appearance, { ...appearance, startsAtSeconds: null })).toBe("");
+
+  const html = render(appearance, {
+    ...appearance,
+    startsAtSeconds: 0,
+    mediaVersion: "Versão do diretor",
+  });
+  expect(html.match(/<li/g)).toHaveLength(1);
+  expect(html).toContain("10 min antes do play");
+  expect(html).toContain("Versão do diretor");
+  expect(html).not.toContain("O final da história");
 });
 
 test.each([

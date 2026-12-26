@@ -12,8 +12,9 @@ import {
   difficultyLabels,
   formatTimer,
   Ingredients,
+  SceneTimes,
 } from "@/features/recipe";
-import { getRecipe } from "@/lib/api/client";
+import { getDish, getRecipe } from "@/lib/api/client";
 
 export default function RecipePage({ params }: PageProps<"/receitas/[id]">) {
   return (
@@ -75,6 +76,10 @@ async function RecipeContent({
           <Fact name="Passos" value={String(recipe.steps.length)} />
         </dl>
         {recipe.containsAlcohol && <AlcoholWarning />}
+        {/* No loading state: most dishes have no time to show. */}
+        <Suspense fallback={null}>
+          <Scenes dish={recipe.dish.slug} recipeMinutes={recipe.minutes} />
+        </Suspense>
         <Ingredients
           ingredients={recipe.ingredients}
           originalServings={recipe.servings}
@@ -97,6 +102,24 @@ async function RecipeContent({
         </section>
       </div>
     </>
+  );
+}
+
+/** The scenes belong to the dish. If they fail, the recipe is still useful without them. */
+async function Scenes({
+  dish,
+  recipeMinutes,
+}: {
+  dish: string;
+  recipeMinutes: number;
+}) {
+  const result = await getDish(dish);
+  if (result.status !== "ok") return null;
+  return (
+    <SceneTimes
+      appearances={result.data.appearances}
+      recipeMinutes={recipeMinutes}
+    />
   );
 }
 
