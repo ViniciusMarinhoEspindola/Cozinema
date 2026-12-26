@@ -32,8 +32,13 @@ public class LayerDependencyTests
         AssertNoDependency(Infrastructure, Api);
 
     [Fact]
-    public void Domain_does_not_know_database_or_http() =>
-        Types().That().ResideInAssembly(Domain)
+    public void Domain_does_not_know_database_or_http() => AssertNoDatabaseOrHttp(Domain);
+
+    [Fact]
+    public void Application_does_not_know_database_or_http() => AssertNoDatabaseOrHttp(Application);
+
+    private static void AssertNoDatabaseOrHttp(Assembly layer) =>
+        Types().That().ResideInAssembly(layer)
             .Should().NotDependOnAny(Types(includeReferenced: true).That().ResideInNamespaceMatching(DatabaseOrHttp))
             .WithoutRequiringPositiveResults()
             .Check(Layers);
