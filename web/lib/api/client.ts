@@ -56,3 +56,7 @@ export const getTitle = cache((slug: string, page: number) =>
 export const getDish = cache((slug: string) =>
   read<Schemas["DishDetails"]>(apiUrl(`/dishes/${encodeURIComponent(slug)}`)),
 );
+
+export const getRecipe = cache((id: string) =>
+  read<Schemas["RecipeDetails"]>(apiUrl(`/recipes/${encodeURIComponent(id)}`)),
+);
