@@ -8,7 +8,8 @@ Este documento descreve como o sistema é organizado hoje e as convenções que 
 flowchart LR
     navegador[Navegador] --> site[Site<br/>Next.js]
     navegador -.->|somente no ambiente local| api
-    api[API<br/>ASP.NET Core] --> banco[(PostgreSQL)]
+    api[API<br/>ASP.NET Core] -->|lê e grava dados| banco[(PostgreSQL)]
+    migrate[migrate<br/>mesma imagem da API] -->|altera o esquema| banco
 ```
 
 | Parte | Pasta | Responsabilidade |
@@ -57,9 +58,14 @@ A resposta nunca diz qual dependência falhou. O detalhe vai para o log.
 - **Edição simultânea:** a versão da linha é conferida, e o conflito devolve 409.
 - **Dado de outra pessoa:** a resposta é 404, como se ele não existisse.
 
+## Banco
+
+O comando `migrate` atualiza o esquema e termina antes de a API subir. A API usa outro usuário, que não altera tabelas e tem cada consulta limitada a 5 segundos. Os motivos estão no [ADR 0007](adr/0007-migrations-and-database-roles.md), e o modelo, na [especificação do catálogo](specs/catalog.md).
+
 ## Convenções de dados
 
 - Toda mudança de esquema é uma migration versionada.
+- Nomes no banco usam snake_case. Restrições começam com `ck_`, `fk_`, `ix_`, `pk_` ou `ak_`.
 - O banco também protege a integridade, com chaves, índices únicos e restrições.
 - Consultas são parametrizadas. SQL nunca é montado com texto recebido.
 - Leituras projetam só os campos necessários.
@@ -73,6 +79,7 @@ A coluna "Situação" separa o que já é verificado do que passa a valer quando
 | --- | --- | --- |
 | A01 Controle de acesso | Login por padrão, e cada caso de uso confere quem é o dono do dado | Com o login |
 | A02 Configuração insegura | Contêineres sem root e portas locais só em `127.0.0.1` | Em vigor |
+| A02 Configuração insegura | A API usa um usuário do banco sem permissão de alterar o esquema e não recebe a credencial do dono | Em vigor |
 | A02 Configuração insegura | CSP, HSTS e CORS restrito | Antes da publicação |
 | A03 Cadeia de suprimentos | Versões travadas, Actions fixadas por hash, imagens por digest, auditoria de pacotes e Dependabot | Em vigor |
 | A04 Falhas criptográficas | HTTPS e chaves de sessão protegidas | Antes da publicação |
@@ -88,4 +95,4 @@ O `gitleaks` verifica segredos antes do commit e no histórico inteiro, no CI. O
 
 ## Qualidade
 
-`scripts/check.sh` roda os mesmos checks na máquina local e no CI. `scripts/smoke-test.sh` sobe o ambiente completo e prova que os dados sobrevivem à troca dos contêineres.
+`scripts/check.sh` roda os mesmos checks na máquina local e no CI. `scripts/smoke-test.sh` sobe o ambiente completo e prova que os dados sobrevivem à troca dos contêineres e que a API não sobe quando uma migration falha.

@@ -23,16 +23,32 @@ Instale o SDK do .NET 10, o Node.js 26, o pnpm e o [gitleaks](https://github.com
 
 ```sh
 git config core.hooksPath .githooks
-dotnet user-secrets set "ConnectionStrings:Database" "Host=localhost;Database=cozinema;Username=cozinema;Password=cozinema" --project src/Cozinema.Api
+dotnet user-secrets set "ConnectionStrings:Migrations" "Host=localhost;Database=cozinema;Username=cozinema;Password=cozinema" --project src/Cozinema.Api
+dotnet user-secrets set "ConnectionStrings:Database" "Host=localhost;Database=cozinema;Username=cozinema_api;Password=cozinema_api" --project src/Cozinema.Api
 cd web && pnpm install
 ```
 
-No dia a dia, suba só o banco e rode a API e o site na máquina, cada um em um terminal:
+São dois usuários do banco: `cozinema` altera o esquema, e `cozinema_api` só lê e grava dados. O [ADR 0007](docs/adr/0007-migrations-and-database-roles.md) explica o motivo.
+
+No dia a dia, suba só o banco e aplique as migrations. O comando também cria o `cozinema_api` e pode rodar quantas vezes for preciso:
 
 ```sh
-docker compose up -d db
+docker compose up -d --wait db
+dotnet run --project src/Cozinema.Api -- migrate
+```
+
+Depois, rode a API e o site na máquina, cada um em um terminal:
+
+```sh
 dotnet run --project src/Cozinema.Api
 cd web && pnpm dev
+```
+
+Para criar uma migration depois de mudar o modelo:
+
+```sh
+dotnet tool restore
+dotnet ef migrations add NomeDaMudanca --project src/Cozinema.Infrastructure --startup-project src/Cozinema.Infrastructure --output-dir Database/Migrations
 ```
 
 ## Como verificar
@@ -49,7 +65,7 @@ No Windows, rode os scripts pelo Git Bash.
 
 | Parte | Tecnologia |
 | --- | --- |
-| API | ASP.NET Core em .NET 10 |
+| API | ASP.NET Core em .NET 10, com EF Core |
 | Site | Next.js 16, React, TypeScript e Tailwind CSS |
 | Banco | PostgreSQL 18 |
 | Testes | xUnit, Testcontainers, ArchUnitNET e Vitest |

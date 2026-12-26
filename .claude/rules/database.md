@@ -7,7 +7,9 @@ paths:
 
 # Banco de dados
 
-- Nunca edite uma migration que já está na `main`. Crie outra.
+- Nunca edite uma migration que já está na `main`. Crie outra. O comando está no `README.md`.
+- Aplique com o comando `migrate`, não com `dotnet ef database update`: ele também dá acesso ao usuário da API.
+- Consulta fica na Infrastructure, atrás de uma interface da funcionalidade: `docs/adr/0006-data-access.md`.
 - Regra de integridade também vira restrição no banco, não só validação no código.
 - Leitura usa projeção para DTO e `AsNoTracking`.
 - Sem SQL montado com texto recebido.
