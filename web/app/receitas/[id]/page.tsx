@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -6,7 +7,7 @@ import { Loading } from "@/components/ui/loading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Unavailable } from "@/components/ui/unavailable";
 import { CookLink, signSteps } from "@/features/cook";
-import { DishIllustration, getIllustration } from "@/features/dish";
+import { DishIllustration, getIllustration, shareImage } from "@/features/dish";
 import {
   AlcoholWarning,
   Allergens,
@@ -16,6 +17,24 @@ import {
   SceneTimes,
 } from "@/features/recipe";
 import { getDish, getRecipe } from "@/lib/api/client";
+import { pageMetadata } from "@/lib/site";
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/receitas/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const result = await getRecipe(id);
+  if (result.status !== "ok") return {};
+
+  const { name, description, dish, minutes } = result.data;
+  const summary = `Receita de ${dish.name} em ${minutes} minutos.`;
+  return pageMetadata({
+    title: `${dish.name}: ${name}`,
+    description: description ? `${summary} ${description}` : summary,
+    path: `/receitas/${result.data.id}`,
+    image: shareImage(dish.illustration),
+  });
+}
 
 export default function RecipePage({ params }: PageProps<"/receitas/[id]">) {
   return (

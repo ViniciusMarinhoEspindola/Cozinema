@@ -44,6 +44,7 @@ expect "unknown dish" 404 "$(status "$api/api/v1/dishes/unknown")"
 
 expect "dish on the site" 1 "$(shows "$web/pratos/onigiri" 'Escolha a receita')"
 expect "search on the site" 1 "$(shows "$web/busca?q=lamen" 'href="/pratos/lamen-com-presunto"')"
+expect "share image" 200 "$(status "$web/imagens/onigiri")"
 
 # Only "migrate" may know the owner of the database.
 expect "database settings of the seed" ConnectionStrings__Database \

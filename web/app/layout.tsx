@@ -3,7 +3,7 @@ import { fontVariables } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Cozinema",
+  title: { default: "Cozinema", template: "%s | Cozinema" },
   description: "Receitas de comidas que aparecem em filmes, séries e animes.",
 };
 

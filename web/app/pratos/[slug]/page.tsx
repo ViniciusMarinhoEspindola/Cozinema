@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/brand/site-header";
@@ -9,8 +10,32 @@ import {
   getIllustration,
   RecipeList,
   Scenes,
+  shareImage,
 } from "@/features/dish";
+import { describeAppearance } from "@/features/title";
 import { getDish } from "@/lib/api/client";
+import { pageMetadata } from "@/lib/site";
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/pratos/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const result = await getDish(slug);
+  if (result.status !== "ok") return {};
+
+  // The description of the scene stays out: it may have a spoiler.
+  const { name, illustration, appearances } = result.data;
+  const titles = [...new Set(appearances.map(({ title }) => title.name))];
+  const where = appearances
+    .map((item) => `${item.title.name} (${describeAppearance(item)})`)
+    .join(", ");
+  return pageMetadata({
+    title: `${name}, de ${titles.join(" e ")}`,
+    description: `Como fazer ${name}, o prato que aparece em ${where}.`,
+    path: `/pratos/${slug}`,
+    image: shareImage(illustration),
+  });
+}
 
 export default function DishPage({ params }: PageProps<"/pratos/[slug]">) {
   return (

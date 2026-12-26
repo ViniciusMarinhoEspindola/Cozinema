@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/brand/site-header";
 import { LoadingGrid } from "@/components/ui/loading";
@@ -9,6 +10,12 @@ import {
   toApiQuery,
 } from "@/features/search";
 import { searchDishes } from "@/lib/api/client";
+
+// Results change all the time. Search engines follow the links to the dishes.
+export const metadata: Metadata = {
+  title: "Buscar pratos",
+  robots: { index: false, follow: true },
+};
 
 export default function SearchPage({ searchParams }: PageProps<"/busca">) {
   return (

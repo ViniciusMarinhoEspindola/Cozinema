@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { BrandMark } from "@/components/brand/brand-mark";
@@ -5,7 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { LoadingGrid } from "@/components/ui/loading";
 import { Panel } from "@/components/ui/panel";
 import { Unavailable } from "@/components/ui/unavailable";
-import { DishHighlight, pickDishOfTheDay } from "@/features/dish";
+import { DishHighlight, pickDishOfTheDay, shareImage } from "@/features/dish";
 import {
   FilterLinks,
   FoundDishes,
@@ -14,6 +15,18 @@ import {
   searchHref,
 } from "@/features/search";
 import { searchDishes } from "@/lib/api/client";
+import { pageMetadata } from "@/lib/site";
+
+export async function generateMetadata(): Promise<Metadata> {
+  // The address of the site is only known when it runs.
+  await connection();
+  return pageMetadata({
+    title: { absolute: "Cozinema: receitas de filmes, séries e animes" },
+    description: "Receitas de comidas que aparecem em filmes, séries e animes.",
+    path: "/",
+    image: shareImage(""),
+  });
+}
 
 export default function HomePage() {
   return (
