@@ -19,7 +19,7 @@ internal static class SearchEndpoints
     public static void MapSearchEndpoints(this IEndpointRouteBuilder endpoints) =>
         endpoints.MapGet("/search", SearchAsync).AllowAnonymous().WithMetadata(new PublicCacheMetadata());
 
-    private static async Task<Results<Ok<PagedList<FoundDish>>, ProblemHttpResult>> SearchAsync(
+    private static async Task<Results<Ok<SearchResults>, ProblemHttpResult>> SearchAsync(
         SearchHandler handler,
         CancellationToken cancellationToken,
         [FromQuery(Name = "q")] string? text = null,

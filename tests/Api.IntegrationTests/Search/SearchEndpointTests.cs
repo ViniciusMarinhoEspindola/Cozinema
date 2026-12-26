@@ -55,6 +55,35 @@ public sealed class SearchEndpointTests(SearchApi api, PostgresFixture postgres)
         Assert.Equal("suco-cometa bolo arroz", SearchApi.Slugs(await api.SearchAsync("cometa")));
 
     [Theory]
+    [InlineData("goiabda", "", "torta")]
+    [InlineData("tortta aurorra t5 e9", "", "torta")]
+    [InlineData("aurorra t1 e2", "", "")]
+    [InlineData("aurorra", "&anime=true", "")]
+    [InlineData("aurorra boreau", "", "")]
+    [InlineData("cometta", "", "suco-cometa bolo arroz")]
+    [InlineData("segrdo", "", "")]
+    [InlineData("xyzw", "", "")]
+    [InlineData("aurorra xyz", "", "")]
+    public async Task Forgives_typos_when_nothing_else_is_found(string text, string filters, string slugs)
+    {
+        var results = await api.SearchAsync(text, filters);
+
+        Assert.Equal(slugs, SearchApi.Slugs(results));
+        Assert.Equal(slugs.Length > 0, results.GetProperty("approximate").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("bolo", "", "bolo")]
+    [InlineData("cometa", "&page=2", "")]
+    public async Task An_exact_result_is_never_mixed_with_similar_ones(string text, string filters, string slugs)
+    {
+        var results = await api.SearchAsync(text, filters);
+
+        Assert.Equal(slugs, SearchApi.Slugs(results));
+        Assert.False(results.GetProperty("approximate").GetBoolean());
+    }
+
+    [Theory]
     [InlineData("", "arroz bolo suco-cometa torta")]
     [InlineData("&category=Drink", "suco-cometa")]
     [InlineData("&type=Movie", "bolo suco-cometa")]
@@ -121,7 +150,7 @@ public sealed class SearchEndpointTests(SearchApi api, PostgresFixture postgres)
         await using var copy = new ApiFactory(restored.ApiConnectionString);
         var client = copy.CreateClient();
 
-        foreach (var text in (string[])["", "torta aurora t5 e9", "maca", "cometa"])
+        foreach (var text in (string[])["", "torta aurora t5 e9", "maca", "cometa", "goiabda"])
         {
             Assert.Equal(
                 (await api.SearchAsync(text)).GetRawText(),

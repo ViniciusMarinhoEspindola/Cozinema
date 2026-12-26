@@ -7,6 +7,9 @@ namespace Cozinema.Application.Search;
 /// <summary>What a person typed, split into words, season and episode.</summary>
 public sealed partial class SearchText
 {
+    /// <summary>In shorter words, one different letter already makes another word.</summary>
+    public const int MinApproximateLength = 4;
+
     private const char FirstCombiningAccent = '\u0300';
     private const char LastCombiningAccent = '\u036F';
 
