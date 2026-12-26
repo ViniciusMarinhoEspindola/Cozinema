@@ -44,7 +44,10 @@ function render(changes: Partial<typeof recipe> = {}) {
       image="https://x/i"
     />,
   );
-  const content = html.replace(/^<script[^>]*>/, "").replace(/<\/script>$/, "");
+  const content = html.slice(
+    html.indexOf(">") + 1,
+    html.lastIndexOf("</script>"),
+  );
   return { content, data: JSON.parse(content) as Record<string, unknown> };
 }
 
