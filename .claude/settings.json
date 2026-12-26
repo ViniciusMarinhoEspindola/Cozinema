@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "ask": [
+      "Bash(git push *)",
+      "PowerShell(git push *)",
+      "Bash(dotnet ef database update *)",
+      "PowerShell(dotnet ef database update *)"
+    ],
+    "deny": ["Read(./.env)", "Read(./web/.env.local)", "Read(./secrets/**)"]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/stop-hook.sh",
+            "shell": "bash",
+            "timeout": 300,
+            "statusMessage": "Running scripts/check.sh --fast"
+          }
+        ]
+      }
+    ]
+  }
+}
