@@ -37,7 +37,7 @@ Fora do Docker, `dotnet run --project src/Cozinema.Api -- migrate` faz o mesmo.
 
 ### Tempo limite
 
-O `cozinema_api` tem `statement_timeout` de 5 segundos, definido no próprio usuário pelo `migrate`. Vale para toda conexão, sem depender de configuração na API. A consulta interrompida vira 503. O `cozinema` não tem esse limite, porque criar um índice pode demorar.
+O `cozinema_api` tem `statement_timeout` de 5 segundos, definido no próprio usuário pelo `migrate`. Vale para toda conexão, sem depender de configuração na API. A consulta interrompida vira 503. Um servidor que parou de responder não aplica o próprio limite, então a API também tem os seus: 5 segundos para conectar e 8 por consulta. O `cozinema` não tem esse limite, porque criar um índice pode demorar.
 
 ## Como provar
 
