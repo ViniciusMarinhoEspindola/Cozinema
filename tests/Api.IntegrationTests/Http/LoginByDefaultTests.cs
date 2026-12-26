@@ -16,6 +16,7 @@ public sealed class LoginByDefaultTests(PostgresFixture postgres)
     [
         "/api/v1/dishes/{slug}",
         "/api/v1/recipes/{id:guid}",
+        "/api/v1/search",
         "/api/v1/titles/{slug}",
         "/health/live",
         "/health/ready",
