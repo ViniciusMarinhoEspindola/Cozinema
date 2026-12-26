@@ -107,9 +107,13 @@ public sealed class Recipe
             return NotDraft();
         }
 
-        if (quantity <= 0)
+        if (quantity is { } value
+            && (value is <= 0 or > RecipeIngredient.MaxQuantity
+                || decimal.Round(value, RecipeIngredient.QuantityDecimals) != value))
         {
-            return new DomainError("recipe_ingredient.quantity.invalid", "The quantity is positive or empty.");
+            return new DomainError(
+                "recipe_ingredient.quantity.invalid",
+                $"The quantity is empty, or positive with up to {RecipeIngredient.QuantityDecimals} decimals.");
         }
 
         if (unit is not null && quantity is null)

@@ -96,6 +96,17 @@ public sealed class DishTests
     }
 
     [Fact]
+    public void Verification_time_is_kept_in_utc()
+    {
+        var appearance = NewAppearance();
+        appearance.SetStart(60).ShouldSucceed();
+
+        appearance.VerifyTiming(Now.ToOffset(TimeSpan.FromHours(-3))).ShouldSucceed();
+
+        Assert.Equal((Now, TimeSpan.Zero), (appearance.VerifiedAt!.Value, appearance.VerifiedAt.Value.Offset));
+    }
+
+    [Fact]
     public void Changing_the_time_removes_the_verification()
     {
         var appearance = NewAppearance();

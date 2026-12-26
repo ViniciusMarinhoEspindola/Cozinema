@@ -3,6 +3,8 @@ namespace Cozinema.Domain.Catalog;
 /// <summary>Created by <see cref="Recipe.AddIngredient"/>.</summary>
 public sealed class RecipeIngredient
 {
+    public const int QuantityDecimals = 3;
+    public const decimal MaxQuantity = 999_999.999m;
     public const int MaxNoteLength = 200;
     public const int MaxSubstituteLength = 200;
 

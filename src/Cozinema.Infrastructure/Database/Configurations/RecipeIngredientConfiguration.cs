@@ -18,7 +18,7 @@ internal sealed class RecipeIngredientConfiguration : IEntityTypeConfiguration<R
 
         builder.HasKey(ingredient => new { ingredient.RecipeId, ingredient.Position });
         builder.Property(ingredient => ingredient.Position).ValueGeneratedNever();
-        builder.Property(ingredient => ingredient.Quantity).HasPrecision(9, 3);
+        builder.Property(ingredient => ingredient.Quantity).HasPrecision(9, RecipeIngredient.QuantityDecimals);
         builder.Property(ingredient => ingredient.Note).HasMaxLength(RecipeIngredient.MaxNoteLength);
         builder.Property(ingredient => ingredient.Substitute).HasMaxLength(RecipeIngredient.MaxSubstituteLength);
 
