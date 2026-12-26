@@ -35,7 +35,11 @@ expect "ready" 200 "$(status "$api/health/ready")"
 
 expect "tables of the catalog" 8 "$(query "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename NOT LIKE '\_\_%';")"
 
-# The API must not know the owner of the database.
+expect "dishes" 7 "$(query "SELECT count(*) FROM dishes;")"
+
+# Only "migrate" may know the owner of the database.
+expect "database settings of the seed" ConnectionStrings__Database \
+  "$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$(docker compose ps --all --quiet seed)" | cut -d= -f1 | grep ConnectionStrings)"
 expect "database settings of the API" ConnectionStrings__Database \
   "$(docker compose exec -T api printenv | cut -d= -f1 | grep ConnectionStrings)"
 expect "database user of the API" cozinema_api \
@@ -46,6 +50,8 @@ query "CREATE TABLE persistence_check (note text); INSERT INTO persistence_check
 docker compose down
 docker compose up --wait
 expect "data after down and up" kept "$(query "SELECT note FROM persistence_check;")"
+
+expect "dishes after a second seed" 7 "$(query "SELECT count(*) FROM dishes;")"
 
 docker compose stop db
 expect "live without database" 200 "$(status "$api/health/live")"
@@ -60,6 +66,6 @@ if docker compose up --wait; then
   exit 1
 fi
 expect "running services after a broken migration" db "$(docker compose ps --status running --services | grep -v web)"
-expect "reason in the log" 1 "$(docker compose logs migrate | grep -c 'Migration failed')"
+expect "reason in the log" 1 "$(docker compose logs migrate | grep -c "Command 'migrate' failed")"
 
 echo "Smoke test passed."
