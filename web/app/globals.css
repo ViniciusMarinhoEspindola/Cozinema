@@ -38,6 +38,23 @@
   --radius-hero: 1.5rem;
 }
 
+/*
+ * The content of a page arrives hidden, and a script swaps it with the loading state. Without
+ * JavaScript, this does the same: "S:" is how React names the hidden content. It is in the first
+ * layer because "!important" there wins over the rule of Tailwind for [hidden].
+ */
+@layer theme {
+  @media (scripting: none) {
+    [data-loading] {
+      display: none;
+    }
+
+    div[hidden][id^="S:"] {
+      display: block !important;
+    }
+  }
+}
+
 @layer base {
   :root {
     color-scheme: light dark;
