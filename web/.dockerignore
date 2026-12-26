@@ -1,6 +1,9 @@
 node_modules
 .next
 coverage
+e2e
+playwright.config.ts
+test-results
 .env*
 Dockerfile
 .dockerignore

@@ -13,6 +13,8 @@
     "lint": "eslint --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "test:browser": "playwright test",
+    "test:browser:install": "playwright install --only-shell chromium",
     "api:generate": "openapi-typescript lib/api/openapi.json --output lib/api/schema.d.ts",
     "api:check": "openapi-typescript lib/api/openapi.json --output lib/api/schema.d.ts --check"
   },
@@ -22,6 +24,8 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/turbopack": "4.3.5",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
