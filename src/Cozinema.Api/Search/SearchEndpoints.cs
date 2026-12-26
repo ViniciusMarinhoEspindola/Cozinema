@@ -17,7 +17,12 @@ internal static class SearchEndpoints
     }
 
     public static void MapSearchEndpoints(this IEndpointRouteBuilder endpoints) =>
-        endpoints.MapGet("/search", SearchAsync).AllowAnonymous().WithMetadata(new PublicCacheMetadata());
+        endpoints.MapGet("/search", SearchAsync)
+            .AllowAnonymous()
+            .WithMetadata(new PublicCacheMetadata())
+            .WithName("Search")
+            .WithTags("Search")
+            .ProducesProblems(StatusCodes.Status400BadRequest);
 
     private static async Task<Results<Ok<SearchResults>, ProblemHttpResult>> SearchAsync(
         SearchHandler handler,
