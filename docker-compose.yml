@@ -1,0 +1,66 @@
+name: cozinema
+
+services:
+  db:
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    user: postgres
+    environment:
+      POSTGRES_DB: cozinema
+      POSTGRES_USER: cozinema
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cozinema}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      # From PostgreSQL 18 on, the image keeps its data under this path, not in /var/lib/postgresql/data.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, because the temporary server used during initialization only listens on a socket.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=cozinema", "--dbname=cozinema"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+      start_interval: 1s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  api:
+    image: cozinema-api
+    build:
+      context: .
+      dockerfile: src/Cozinema.Api/Dockerfile
+    environment:
+      ConnectionStrings__Database: Host=db;Database=cozinema;Username=cozinema;Password=${POSTGRES_PASSWORD:-cozinema}
+    ports:
+      - "127.0.0.1:${API_PORT:-5080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--output-document=/dev/null", "http://127.0.0.1:8080/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  web:
+    image: cozinema-web
+    build:
+      context: web
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--output-document=/dev/null", "http://127.0.0.1:3000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  db-data:
