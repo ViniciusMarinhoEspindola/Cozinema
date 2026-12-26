@@ -20,6 +20,7 @@ No Windows, rode os scripts pelo Git Bash.
 - Verificação rápida: `./scripts/check.sh --fast`. Aceita também `--api` ou `--web`
 - Ambiente completo: `docker compose up --build --wait`
 - Prova do ambiente completo: `./scripts/smoke-test.sh`
+- Teste do site no navegador: `./scripts/browser-test.sh`. Antes, uma vez: `cd web && pnpm test:browser:install`
 - Só o banco: `docker compose up -d db`
 - API: `dotnet run --project src/Cozinema.Api`, com `ConnectionStrings:Database` em `dotnet user-secrets`
 - Migrations: `dotnet run --project src/Cozinema.Api -- migrate`, com `ConnectionStrings:Migrations` também
