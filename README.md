@@ -60,6 +60,7 @@ dotnet ef migrations add NomeDaMudanca --project src/Cozinema.Infrastructure --s
 ./scripts/check.sh          # formatação, lint, tipos, build e testes
 ./scripts/check.sh --fast   # sem testes de integração nem build do site
 ./scripts/smoke-test.sh     # sobe o ambiente completo e testa
+./scripts/generate-api.sh   # atualiza os tipos do site depois de mudar a API
 ```
 
 No Windows, rode os scripts pelo Git Bash.

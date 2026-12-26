@@ -13,5 +13,6 @@ paths:
 - `CancellationToken` em toda operação assíncrona. Se uma biblioteca puder ignorá-lo, imponha o limite, como em `DatabaseHealthCheck`.
 - Não crie interface para uma classe única. Ela se justifica em serviço externo ou quando já há duas implementações.
 - Rota pública exige `AllowAnonymous` explícito e um teste.
+- Mudou endpoint ou DTO: rode `./scripts/generate-api.sh`. Declare os erros possíveis com `ProducesProblems`.
 - Pacote novo: versão em `Directory.Packages.props` e arquivo de trava atualizado com `dotnet restore`.
 - Nomes de teste descrevem o comportamento: `Ready_returns_200_when_database_responds`.
