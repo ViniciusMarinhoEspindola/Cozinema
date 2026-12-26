@@ -3,3 +3,4 @@ savePrefix: ""
 # Dependencies cannot run install scripts unless allowed here.
 allowBuilds:
   sharp: false
+  unrs-resolver: false
