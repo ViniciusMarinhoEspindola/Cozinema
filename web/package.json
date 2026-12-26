@@ -12,7 +12,9 @@
     "format:check": "prettier --check .",
     "lint": "eslint --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "api:generate": "openapi-typescript lib/api/openapi.json --output lib/api/schema.d.ts",
+    "api:check": "openapi-typescript lib/api/openapi.json --output lib/api/schema.d.ts --check"
   },
   "dependencies": {
     "next": "16.5.3",
@@ -26,6 +28,7 @@
     "@types/react-dom": "19.3.0",
     "eslint": "10.17.0",
     "eslint-config-next": "16.5.3",
+    "openapi-typescript": "7.13.0",
     "prettier": "3.10.3",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3",
