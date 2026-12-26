@@ -26,8 +26,10 @@ expect() {
 }
 
 status() { curl --silent --max-time 10 --output /dev/null --write-out '%{http_code}' "$1" || true; }
-# Counts the lines of a page with the text. The site answers 200 even when something is missing.
-shows() { curl --silent --max-time 15 "$1" | grep -c "$2" || true; }
+count_lines() { curl --silent --max-time 15 "$1" | grep -c "$2" || true; }
+# The site answers 200 even when something is missing, so the text matters. How many lines have it
+# does not: the page arrives in parts, and Next.js may repeat the text in the data it sends along.
+shows() { if [ "$(count_lines "$1" "$2")" -gt 0 ]; then echo yes; else echo no; fi; }
 query() { docker compose exec -T db psql --username cozinema --dbname cozinema --no-align --tuples-only --quiet --command "$1"; }
 
 docker compose up --build --wait
@@ -42,9 +44,9 @@ expect "public dish" 200 "$(status "$api/api/v1/dishes/onigiri")"
 expect "search" 1 "$(curl --silent --max-time 10 "$api/api/v1/search?q=s%C3%A9rie%20friends%20temporada%205%20epis%C3%B3dio%209" | grep -c '"total":1,')"
 expect "unknown dish" 404 "$(status "$api/api/v1/dishes/unknown")"
 
-expect "dish on the site" 1 "$(shows "$web/pratos/onigiri" 'Escolha a receita')"
-expect "search on the site" 1 "$(shows "$web/busca?q=lamen" 'href="/pratos/lamen-com-presunto"')"
-expect "recipes in the sitemap" 14 "$(shows "$web/sitemap.xml" "<loc>http://localhost:$WEB_PORT/receitas/")"
+expect "dish on the site" yes "$(shows "$web/pratos/onigiri" 'Escolha a receita')"
+expect "search on the site" yes "$(shows "$web/busca?q=lamen" 'href="/pratos/lamen-com-presunto"')"
+expect "recipes in the sitemap" 14 "$(count_lines "$web/sitemap.xml" "<loc>http://localhost:$WEB_PORT/receitas/")"
 expect "share image" 200 "$(status "$web/imagens/onigiri")"
 
 # Only "migrate" may know the owner of the database.
@@ -67,10 +69,10 @@ docker compose stop db
 expect "live without database" 200 "$(status "$api/health/live")"
 expect "ready without database" 503 "$(status "$api/health/ready")"
 expect "dish without database" 503 "$(status "$api/api/v1/dishes/onigiri")"
-expect "site without database" 1 "$(shows "$web/pratos/onigiri" 'Não foi possível carregar')"
+expect "site without database" yes "$(shows "$web/pratos/onigiri" 'Não foi possível carregar')"
 docker compose stop api
 expect "sitemap without API" 500 "$(status "$web/sitemap.xml")"
-expect "site without API" 1 "$(shows "$web/pratos/onigiri" 'Não foi possível carregar')"
+expect "site without API" yes "$(shows "$web/pratos/onigiri" 'Não foi possível carregar')"
 
 # Without its history, the first migration runs again and fails because the tables exist.
 docker compose down
