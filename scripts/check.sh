@@ -40,6 +40,7 @@ check_api() {
   step "API: formatting" dotnet format --no-restore --verify-no-changes
   step "API: build" dotnet build --no-restore --configuration Release
   step "API: domain tests" test_project Domain.Tests
+  step "API: application tests" test_project Application.Tests
   step "API: architecture tests" test_project Architecture.Tests
   if [ "$fast" = false ]; then
     step "API: integration tests" test_project Api.IntegrationTests
