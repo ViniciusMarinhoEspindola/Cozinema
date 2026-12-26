@@ -20,6 +20,8 @@ namespace Cozinema.Infrastructure.Database.Migrations
                 .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Cozinema.Domain.Catalog.Appearance", b =>
@@ -108,6 +110,20 @@ namespace Cozinema.Infrastructure.Database.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("name");
 
+                    b.Property<string>("SearchExtra")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("search_extra")
+                        .HasComputedColumnSql("public.search_normalize(coalesce(search_terms, ''))", true);
+
+                    b.Property<string>("SearchName")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("search_name")
+                        .HasComputedColumnSql("public.search_normalize(name)", true);
+
                     b.Property<string>("SearchTerms")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -121,6 +137,18 @@ namespace Cozinema.Infrastructure.Database.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_dishes");
+
+                    b.HasIndex("SearchExtra")
+                        .HasDatabaseName("ix_dishes_search_extra");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchExtra"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("SearchExtra"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex("SearchName")
+                        .HasDatabaseName("ix_dishes_search_name");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchName"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("SearchName"), new[] { "gin_trgm_ops" });
 
                     b.HasIndex("Slug")
                         .IsUnique()
@@ -195,12 +223,25 @@ namespace Cozinema.Infrastructure.Database.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("name");
 
+                    b.Property<string>("SearchText")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("search_text")
+                        .HasComputedColumnSql("public.search_normalize(name)", true);
+
                     b.HasKey("Id")
                         .HasName("pk_ingredients");
 
                     b.HasIndex("Name")
                         .IsUnique()
                         .HasDatabaseName("ix_ingredients_name");
+
+                    b.HasIndex("SearchText")
+                        .HasDatabaseName("ix_ingredients_search_text");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchText"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("SearchText"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("ingredients", null, t =>
                         {
@@ -378,6 +419,13 @@ namespace Cozinema.Infrastructure.Database.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("original_name");
 
+                    b.Property<string>("SearchText")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("search_text")
+                        .HasComputedColumnSql("public.search_normalize(name || ' ' || coalesce(original_name, ''))", true);
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -395,6 +443,12 @@ namespace Cozinema.Infrastructure.Database.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_titles");
+
+                    b.HasIndex("SearchText")
+                        .HasDatabaseName("ix_titles_search_text");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchText"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("SearchText"), new[] { "gin_trgm_ops" });
 
                     b.HasIndex("Slug")
                         .IsUnique()

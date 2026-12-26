@@ -21,6 +21,8 @@ internal sealed class TitleConfiguration : IEntityTypeConfiguration<Title>
         builder.Property(title => title.Name).HasMaxLength(Title.MaxNameLength);
         builder.Property(title => title.OriginalName).HasMaxLength(Title.MaxNameLength);
 
+        builder.HasSearchColumn("SearchText", "name || ' ' || coalesce(original_name, '')");
+
         builder.HasMany(title => title.Episodes)
             .WithOne()
             .HasForeignKey(episode => episode.TitleId)
