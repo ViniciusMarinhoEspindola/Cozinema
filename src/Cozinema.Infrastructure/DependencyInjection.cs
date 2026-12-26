@@ -13,11 +13,7 @@ public static class DependencyInjection
 
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("Database");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException("Connection string 'Database' is not configured.");
-        }
+        var connectionString = configuration.GetRequiredConnectionString("Database");
 
         services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
         services.AddHealthChecks()
