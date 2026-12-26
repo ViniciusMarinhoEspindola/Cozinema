@@ -51,12 +51,23 @@ A resposta nunca diz qual dependência falhou. O detalhe vai para o log.
 ## Convenções de API
 
 - **Rotas:** prefixo `/api/v1`. A saúde do serviço fica fora dele.
-- **Acesso:** login exigido por padrão. Cada rota pública é liberada de forma explícita.
-- **Erros:** `ProblemDetails` com `traceId`, sem mensagem de exceção nem dado interno.
+- **Acesso:** login exigido por padrão, com 401 sem sessão. Cada rota pública é liberada de forma explícita, e um teste compara todas com a lista esperada.
+- **Erros:** `ProblemDetails` com `code` estável e `traceId`, sem mensagem de exceção nem dado interno.
 - **Entrada e saída:** um DTO por operação. Entidades não saem da API nem entram nela.
 - **Listas:** sempre paginadas, com limite de 50 itens por página.
+- **Cache:** leitura pública tem `ETag`, e o cliente confere antes de reusar. Todo o resto usa `no-store`.
 - **Edição simultânea:** a versão da linha é conferida, e o conflito devolve 409.
 - **Dado de outra pessoa:** a resposta é 404, como se ele não existisse.
+
+## Leitura do catálogo
+
+| Rota | Devolve |
+| --- | --- |
+| `/api/v1/titles/{slug}` | Obra e seus pratos |
+| `/api/v1/dishes/{slug}` | Prato, cenas e resumo das receitas |
+| `/api/v1/recipes/{id}` | Receita completa |
+
+O endpoint chama o caso de uso da Application, que lê por uma interface implementada na Infrastructure, conforme o [ADR 0006](adr/0006-data-access.md). Só o que é público é devolvido. As regras estão na [especificação do catálogo](specs/catalog.md).
 
 ## Banco
 
@@ -77,14 +88,15 @@ A coluna "Situação" separa o que já é verificado do que passa a valer quando
 
 | Risco (OWASP Top 10:2025) | Controle | Situação |
 | --- | --- | --- |
-| A01 Controle de acesso | Login por padrão, e cada caso de uso confere quem é o dono do dado | Com o login |
+| A01 Controle de acesso | Login por padrão, com a lista de rotas públicas testada. O que não é público devolve 404 | Em vigor |
+| A01 Controle de acesso | Cada caso de uso confere quem é o dono do dado | Com o login |
 | A02 Configuração insegura | Contêineres sem root e portas locais só em `127.0.0.1` | Em vigor |
 | A02 Configuração insegura | A API usa um usuário do banco sem permissão de alterar o esquema e não recebe a credencial do dono | Em vigor |
 | A02 Configuração insegura | CSP, HSTS e CORS restrito | Antes da publicação |
 | A03 Cadeia de suprimentos | Versões travadas, Actions fixadas por hash, imagens por digest, auditoria de pacotes e Dependabot | Em vigor |
 | A04 Falhas criptográficas | HTTPS e chaves de sessão protegidas | Antes da publicação |
 | A05 Injeção | Lint recusa `dangerouslySetInnerHTML` | Em vigor |
-| A05 Injeção | Consultas parametrizadas e teste com entrada maliciosa | Com o primeiro endpoint de dados |
+| A05 Injeção | Consultas parametrizadas e teste com entrada maliciosa | Em vigor |
 | A06 Desenho inseguro | Limite de tamanho e de frequência na escrita | Com o primeiro endpoint de escrita |
 | A07 Autenticação | Fluxo do [ADR 0005](adr/0005-google-login.md), com proteção contra CSRF | Com o login |
 | A08 Integridade | Mudanças na `main` só por pull request, com CI e CodeQL obrigatórios, inclusive para administrador | Em vigor |

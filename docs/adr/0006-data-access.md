@@ -1,6 +1,6 @@
 # 0006: Acesso a dados por interfaces de cada funcionalidade
 
-- **Status:** aceita, ainda não implementada
+- **Status:** aceita
 - **Data:** 2026-12-26
 
 ## Contexto
@@ -19,7 +19,7 @@ A Application declara uma interface pequena para cada funcionalidade, com o nome
 
 ## Consequências
 
-- A Application não depende de pacote de banco, e um teste de arquitetura passa a cobrar isso.
+- A Application não depende de pacote de banco, e um teste de arquitetura cobra isso.
 - As regras de entrada, como a leitura do texto da busca, são testadas sem banco.
 - Custo aceito: há um arquivo a mais por funcionalidade, e handlers de leitura simples quase só repassam a chamada.
 - Custo aceito: para entender uma consulta, é preciso abrir duas camadas.

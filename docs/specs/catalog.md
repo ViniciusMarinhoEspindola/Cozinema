@@ -95,7 +95,7 @@ A leitura é pública. Qualquer outro endpoint exige login por padrão: sem sess
 - O resumo da receita traz id, nome, descrição, porções, minutos, dificuldade, quantidade de passos e `containsAlcohol`.
 - `search_terms` e o estado da receita nunca saem na resposta.
 - A descrição da cena pode ter spoiler. A API a devolve em `scene`, e cabe ao site escondê-la.
-- Respostas têm `ETag`. Requisição com `If-None-Match` igual recebe 304.
+- Respostas têm `ETag`. Requisição com `If-None-Match` igual recebe 304. O cliente pode guardar a resposta, mas confere se ela mudou antes de usar. Erros nunca são guardados.
 
 ## Como falha
 
@@ -103,16 +103,20 @@ Todo erro usa `ProblemDetails` com `code` estável e `traceId`, sem detalhe inte
 
 | Situação | Resposta | `code` |
 | --- | --- | --- |
-| Slug ou id que não existe, ou que existe e não é público | 404 | `not_found` |
+| Slug, id ou endereço que não existe, ou que existe e não é público | 404 | `not_found` |
 | `page` ou `pageSize` inválido | 400 | `invalid_request` |
 | Sem login em rota protegida | 401 | `unauthenticated` |
 | Banco fora do ar ou consulta acima do tempo limite | 503 | `service_unavailable` |
+| Erro inesperado | 500 | `internal_error` |
+
+O erro 400 traz `errors`, com os campos recusados, quando o valor é um número fora do limite.
 
 O 404 é igual nos dois casos da primeira linha, para não revelar que um rascunho existe.
 
 ## Limites
 
-- Lista: 20 itens por página, no máximo 50.
+- Listas em ordem alfabética do português: "Água" vem antes de "Arroz".
+- Lista: 20 itens por página, no máximo 50. A página vai até 10.000.
 - Consulta ao banco: tempo limite definido no [ADR 0007](../adr/0007-migrations-and-database-roles.md).
 
 ## Carga de desenvolvimento
