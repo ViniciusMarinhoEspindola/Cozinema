@@ -30,11 +30,12 @@ cd web && pnpm install
 
 São dois usuários do banco: `cozinema` altera o esquema, e `cozinema_api` só lê e grava dados. O [ADR 0007](docs/adr/0007-migrations-and-database-roles.md) explica o motivo.
 
-No dia a dia, suba só o banco e aplique as migrations. O comando também cria o `cozinema_api` e pode rodar quantas vezes for preciso:
+No dia a dia, suba só o banco e aplique as migrations. O comando também cria o `cozinema_api`. O `seed` adiciona os pratos de desenvolvimento, sem mexer no que já existe. Os dois podem rodar quantas vezes for preciso:
 
 ```sh
 docker compose up -d --wait db
 dotnet run --project src/Cozinema.Api -- migrate
+dotnet run --project src/Cozinema.Api -- seed
 ```
 
 Depois, rode a API e o site na máquina, cada um em um terminal:

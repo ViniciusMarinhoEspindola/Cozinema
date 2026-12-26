@@ -10,6 +10,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Seeding/development.json" LogicalName="Cozinema.Seed.Development.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Cozinema.Api.IntegrationTests" />
   </ItemGroup>
 

@@ -7,13 +7,16 @@ var builder = WebApplication.CreateBuilder(args);
 // Options such as "--urls" start with a hyphen or have an equals sign. Anything else in front is a command.
 if (args is [var command, ..] && !command.StartsWith('-') && !command.Contains('='))
 {
-    if (command == MigrateCommand.Name)
+    switch (command)
     {
-        return await MigrateCommand.RunAsync(builder);
+        case MigrateCommand.Name:
+            return await MigrateCommand.RunAsync(builder);
+        case SeedCommand.Name:
+            return await SeedCommand.RunAsync(builder, args);
+        default:
+            await Console.Error.WriteLineAsync($"Unknown command: {command}");
+            return 64;
     }
-
-    await Console.Error.WriteLineAsync($"Unknown command: {command}");
-    return 64;
 }
 
 builder.Services.AddProblemDetails();

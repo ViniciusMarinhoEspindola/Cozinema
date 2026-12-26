@@ -1,0 +1,477 @@
+{
+  "titles": [
+    { "slug": "ponyo", "name": "Ponyo: Uma Amizade que Veio do Mar", "originalName": "Gake no Ue no Ponyo", "type": "Movie", "isAnime": true, "year": 2008 },
+    { "slug": "o-urso", "name": "O Urso", "originalName": "The Bear", "type": "Series", "isAnime": false, "year": 2022 },
+    { "slug": "food-wars", "name": "Food Wars!", "originalName": "Shokugeki no Soma", "type": "Series", "isAnime": true, "year": 2015 },
+    { "slug": "friends", "name": "Friends", "type": "Series", "isAnime": false, "year": 1994 },
+    { "slug": "a-viagem-de-chihiro", "name": "A Viagem de Chihiro", "originalName": "Sen to Chihiro no Kamikakushi", "type": "Movie", "isAnime": true, "year": 2001 },
+    { "slug": "ratatouille", "name": "Ratatouille", "type": "Movie", "isAnime": false, "year": 2007 },
+    { "slug": "o-grande-lebowski", "name": "O Grande Lebowski", "originalName": "The Big Lebowski", "type": "Movie", "isAnime": false, "year": 1998 }
+  ],
+  "ingredients": [
+    { "name": "abobrinha", "allergens": [], "reviewed": true },
+    { "name": "abobrinha amarela", "allergens": [], "reviewed": true },
+    { "name": "açúcar mascavo", "allergens": [], "reviewed": true },
+    { "name": "água", "allergens": [], "reviewed": true },
+    { "name": "alecrim", "allergens": [], "reviewed": true },
+    { "name": "alface", "allergens": [], "reviewed": true },
+    { "name": "alho", "allergens": [], "reviewed": true },
+    { "name": "arroz japonês", "allergens": [], "reviewed": true },
+    { "name": "atum em lata", "allergens": ["Fish"], "reviewed": false },
+    { "name": "azeite", "allergens": [], "reviewed": true },
+    { "name": "bacon", "allergens": [], "reviewed": false },
+    { "name": "batata", "allergens": [], "reviewed": true },
+    { "name": "batata chips", "allergens": [], "reviewed": false },
+    { "name": "batata palha", "allergens": [], "reviewed": false },
+    { "name": "berinjela", "allergens": [], "reviewed": true },
+    { "name": "café espresso", "allergens": [], "reviewed": true },
+    { "name": "caldo de frango", "allergens": [], "reviewed": false },
+    { "name": "cebola", "allergens": [], "reviewed": true },
+    { "name": "cebolinha", "allergens": [], "reviewed": true },
+    { "name": "chester ou tender", "allergens": [], "reviewed": false },
+    { "name": "cogumelo", "allergens": [], "reviewed": true },
+    { "name": "creme de leite fresco", "allergens": ["Milk"], "reviewed": true },
+    { "name": "essência de baunilha sem álcool", "allergens": [], "reviewed": false },
+    { "name": "farofa pronta", "allergens": [], "reviewed": false },
+    { "name": "gelo", "allergens": [], "reviewed": true },
+    { "name": "geleia de abacaxi", "allergens": [], "reviewed": false },
+    { "name": "geleia de cranberry", "allergens": [], "reviewed": false },
+    { "name": "gengibre", "allergens": [], "reviewed": true },
+    { "name": "licor de café", "allergens": [], "reviewed": false },
+    { "name": "macarrão instantâneo tipo lámen", "allergens": ["Cereals"], "reviewed": false },
+    { "name": "macarrão para lámen", "allergens": ["Cereals"], "reviewed": false },
+    { "name": "maionese", "allergens": ["Eggs"], "reviewed": false },
+    { "name": "manteiga", "allergens": ["Milk"], "reviewed": true },
+    { "name": "missô", "allergens": ["Soy"], "reviewed": false },
+    { "name": "molho de assado", "allergens": [], "reviewed": false },
+    { "name": "nori", "allergens": [], "reviewed": false },
+    { "name": "óleo vegetal", "allergens": [], "reviewed": false },
+    { "name": "ovo", "allergens": ["Eggs"], "reviewed": true },
+    { "name": "pão de forma", "allergens": ["Cereals"], "reviewed": false },
+    { "name": "peru assado", "allergens": [], "reviewed": false },
+    { "name": "pimentão vermelho", "allergens": [], "reviewed": true },
+    { "name": "presunto", "allergens": [], "reviewed": false },
+    { "name": "queijo cremoso com alho e ervas", "allergens": ["Milk"], "reviewed": false },
+    { "name": "requeijão", "allergens": ["Milk"], "reviewed": false },
+    { "name": "sal", "allergens": [], "reviewed": true },
+    { "name": "shoyu", "allergens": ["Soy"], "reviewed": false },
+    { "name": "tomate", "allergens": [], "reviewed": true },
+    { "name": "tomate pelado em lata", "allergens": [], "reviewed": true },
+    { "name": "vinho tinto", "allergens": [], "reviewed": false },
+    { "name": "vodca", "allergens": [], "reviewed": false }
+  ],
+  "dishes": [
+    {
+      "slug": "lamen-com-presunto",
+      "name": "Lámen com presunto",
+      "category": "Food",
+      "illustration": "lamen-com-presunto",
+      "searchTerms": "macarrão miojo noodles ramen sopa ghibli lisa sosuke",
+      "appearances": [
+        { "title": "ponyo", "scene": "Abrigados da inundação, Ponyo e Sosuke ganham de Lisa um lámen instantâneo com ovo e fatias de presunto." }
+      ],
+      "recipes": [
+        {
+          "name": "Inspirada na cena",
+          "description": "Macarrão instantâneo bem montado",
+          "servings": 1,
+          "minutes": 15,
+          "difficulty": "Easy",
+          "containsAlcohol": false,
+          "ingredients": [
+            { "name": "macarrão instantâneo tipo lámen", "quantity": 1, "unit": "Package" },
+            { "name": "presunto", "quantity": 2, "unit": "Slice", "note": "grosso", "substitute": "peito de peru ou tofu grelhado" },
+            { "name": "ovo", "quantity": 1 },
+            { "name": "cebolinha", "quantity": 1, "unit": "Stalk", "note": "picada" },
+            { "name": "água", "quantity": 450, "unit": "Milliliter" }
+          ],
+          "steps": [
+            { "text": "Ferva uma panela com água e cozinhe o ovo com casca.", "timerSeconds": 480 },
+            { "text": "Passe o ovo na água fria, descasque e corte ao meio." },
+            { "text": "Em outra panela, ferva os 450 ml de água e cozinhe o macarrão.", "timerSeconds": 180 },
+            { "text": "Misture o tempero na tigela e junte o macarrão com o caldo." },
+            { "text": "Cubra com presunto, ovo e cebolinha. Tampe por um minuto.", "timerSeconds": 60 }
+          ]
+        },
+        {
+          "name": "Caldo caprichado",
+          "description": "Com missô, alho e gengibre",
+          "servings": 2,
+          "minutes": 30,
+          "difficulty": "Medium",
+          "containsAlcohol": false,
+          "ingredients": [
+            { "name": "macarrão para lámen", "quantity": 200, "unit": "Gram", "substitute": "espaguete fino" },
+            { "name": "caldo de frango", "quantity": 1, "unit": "Liter" },
+            { "name": "missô", "quantity": 2, "unit": "Tablespoon", "substitute": "shoyu, aos poucos" },
+            { "name": "alho", "quantity": 2, "unit": "Clove", "note": "picado" },
+            { "name": "gengibre", "quantity": 1, "unit": "Tablespoon", "note": "ralado" },
+            { "name": "óleo vegetal" },
+            { "name": "presunto", "quantity": 4, "unit": "Slice", "note": "grosso", "substitute": "peito de peru ou tofu grelhado" },
+            { "name": "ovo", "quantity": 2 }
+          ],
+          "steps": [
+            { "text": "Cozinhe os ovos, esfrie, descasque e corte ao meio.", "timerSeconds": 480 },
+            { "text": "Doure o alho e o gengibre em um fio de óleo.", "timerSeconds": 60 },
+            { "text": "Junte o caldo e deixe em fogo baixo.", "timerSeconds": 600 },
+            { "text": "Desligue o fogo e dissolva o missô no caldo." },
+            { "text": "Cozinhe o macarrão à parte pelo tempo da embalagem e escorra." },
+            { "text": "Monte: macarrão, caldo, presunto e ovo." }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "omelete-com-batata-chips",
+      "name": "Omelete com batata chips",
+      "category": "Food",
+      "illustration": "omelete-com-batata-chips",
+      "searchTerms": "omelette ovo boursin sydney natalie café da manhã",
+      "appearances": [
+        { "title": "o-urso", "season": 2, "episode": 9, "scene": "Perto da abertura do restaurante, Natalie conta que ainda não comeu, e Sydney prepara um omelete para ela." }
+      ],
+      "recipes": [
+        {
+          "name": "Inspirada na cena",
+          "description": "Cremosa, com queijo de ervas",
+          "servings": 1,
+          "minutes": 10,
+          "difficulty": "Medium",
+          "containsAlcohol": false,
+          "ingredients": [
+            { "name": "ovo", "quantity": 3 },
+            { "name": "manteiga", "quantity": 1, "unit": "Tablespoon" },
+            { "name": "queijo cremoso com alho e ervas", "quantity": 40, "unit": "Gram", "substitute": "cream cheese com alho e cebolinha" },
+            { "name": "batata chips", "quantity": 1, "unit": "Handful" },
+            { "name": "cebolinha", "quantity": 1, "unit": "Tablespoon", "note": "fina, picada" },
+            { "name": "sal" }
+          ],
+          "steps": [
+            { "text": "Bata os ovos com uma pitada de sal até ficar tudo da mesma cor." },
+            { "text": "Derreta a manteiga em fogo baixo, sem dourar." },
+            { "text": "Junte os ovos e mexa sem parar até ficarem cremosos.", "timerSeconds": 60 },
+            { "text": "Pare de mexer, espalhe o queijo no meio e espere firmar.", "timerSeconds": 30 },
+            { "text": "Enrole, vire no prato e cubra com chips quebrada e cebolinha." }
+          ]
+        },
+        {
+          "name": "Mercado daqui",
+          "description": "Com requeijão e batata palha",
+          "servings": 1,
+          "minutes": 8,
+          "difficulty": "Easy",
+          "containsAlcohol": false,
+          "ingredients": [
+            { "name": "ovo", "quantity": 3 },
+            { "name": "manteiga", "quantity": 1, "unit": "Tablespoon" },
+            { "name": "requeijão", "quantity": 2, "unit": "Tablespoon", "note": "firme" },
+            { "name": "batata palha", "quantity": 1, "unit": "Handful" },
+            { "name": "cebolinha", "quantity": 1, "unit": "Tablespoon", "note": "picada" },
+            { "name": "sal" }
+          ],
+          "steps": [
+            { "text": "Bata os ovos com sal." },
+            { "text": "Derreta a manteiga em fogo baixo e junte os ovos." },
+            { "text": "Mexa até quase firmar.", "timerSeconds": 60 },
+            { "text": "Espalhe o requeijão, dobre ao meio e passe para o prato." },
+            { "text": "Finalize com batata palha e cebolinha." }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "porco-assado-de-batata",
+      "name": "“Porco assado” de batata",
+      "category": "Food",
+      "illustration": "porco-assado-de-batata",
+      "searchTerms": "gotcha pork roast assado soma yukihira",
+      "appearances": [
+        { "title": "food-wars", "season": 1, "episode": 1, "scene": "Com os ingredientes do restaurante sabotados, Soma improvisa um “assado” com batata e bacon." }
+      ],
+      "recipes": [
+        {
+          "name": "Inspirada na cena",
+          "description": "Batata com cogumelo, enrolada no bacon",
+          "servings": 4,
+          "minutes": 75,
+          "difficulty": "Medium",
+          "containsAlcohol": true,
+          "ingredients": [
+            { "name": "batata", "quantity": 800, "unit": "Gram" },
+            { "name": "bacon", "quantity": 250, "unit": "Gram", "note": "em fatias" },
+            { "name": "cebola", "quantity": 1, "note": "picada" },
+            { "name": "cogumelo", "quantity": 150, "unit": "Gram", "note": "picado" },
+            { "name": "alecrim", "quantity": 2, "unit": "Sprig" },
+            { "name": "vinho tinto", "quantity": 100, "unit": "Milliliter", "substitute": "caldo de carne" },
+            { "name": "shoyu", "quantity": 2, "unit": "Tablespoon" },
+            { "name": "manteiga", "quantity": 1, "unit": "Tablespoon" },
+            { "name": "sal" }
+          ],
+          "steps": [
+            { "text": "Cozinhe as batatas até o garfo entrar fácil. Escorra bem.", "timerSeconds": 1200 },
+            { "text": "Doure a cebola e o cogumelo até secar a água.", "timerSeconds": 420 },
+            { "text": "Amasse as batatas e misture com o refogado. Tempere com pouco sal." },
+            { "text": "Molde um rolo e envolva com o bacon. Amarre com barbante culinário e ponha o alecrim." },
+            { "text": "Asse a 200 °C até o bacon ficar bem dourado.", "timerSeconds": 2100 },
+            { "text": "Ferva o vinho com o shoyu até reduzir. Desligue e junte a manteiga.", "timerSeconds": 300 },
+            { "text": "Retire o barbante, fatie com faca afiada e regue com o molho." }
+          ]
+        },
+        {
+          "name": "Airfryer",
+          "description": "Porções pequenas, sem vinho",
+          "servings": 2,
+          "minutes": 45,
+          "difficulty": "Easy",
+          "containsAlcohol": false,
+          "ingredients": [
+            { "name": "batata", "quantity": 400, "unit": "Gram", "note": "em cubos" },
+            { "name": "bacon", "quantity": 120, "unit": "Gram", "note": "em fatias" },
+            { "name": "cebola", "quantity": 0.5, "note": "picada" },
+            { "name": "cogumelo", "quantity": 80, "unit": "Gram", "note": "picado", "substitute": "cenoura ralada" },
+            { "name": "óleo vegetal" },
+            { "name": "shoyu", "quantity": 1, "unit": "Tablespoon" }
+          ],
+          "steps": [
+            { "text": "Cozinhe as batatas até ficarem macias. Escorra bem.", "timerSeconds": 900 },
+            { "text": "Refogue a cebola e o cogumelo em um fio de óleo.", "timerSeconds": 300 },
+            { "text": "Amasse tudo com o shoyu e molde quatro rolinhos." },
+            { "text": "Envolva com bacon e prenda a ponta para baixo." },
+            { "text": "Asse na airfryer a 180 °C e vire na metade.", "timerSeconds": 900 }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "sanduiche-com-pao-no-molho",
+      "name": "Sanduíche com pão no molho",
+      "category": "Food",
+      "illustration": "sanduiche-com-pao-no-molho",
+      "searchTerms": "moist maker ross monica peru ação de graças lanche sanduba",
+      "appearances": [
+        { "title": "friends", "season": 5, "episode": 9, "scene": "Ross descobre que alguém no trabalho comeu o sanduíche de sobras do Dia de Ação de Graças que Monica fez para ele." }
+      ],
+      "recipes": [
+        {
+          "name": "Inspirada na série",
+          "description": "O segredo é a fatia do meio",
+          "servings": 1,
+          "minutes": 15,
+          "difficulty": "Easy",
+          "containsAlcohol": false,
+          "ingredients": [
+            { "name": "pão de forma", "quantity": 3, "unit": "Slice", "note": "alto" },
+            { "name": "peru assado", "quantity": 120, "unit": "Gram", "substitute": "frango desfiado" },
+            { "name": "molho de assado", "quantity": 100, "unit": "Milliliter" },
+            { "name": "geleia de cranberry", "quantity": 2, "unit": "Tablespoon", "substitute": "geleia de frutas vermelhas" },
+            { "name": "alface", "quantity": 2, "unit": "Leaf" },
+            { "name": "maionese", "quantity": 1, "unit": "Tablespoon" }
+          ],
+          "steps": [
+            { "text": "Aqueça o peru até ficar bem quente por dentro." },
+            { "text": "Aqueça o molho em uma panela pequena.", "timerSeconds": 180 },
+            { "text": "Toste as três fatias de pão." },
+            { "text": "Mergulhe uma fatia no molho, rápido, dos dois lados." },
+            { "text": "Monte: pão, alface, peru, geleia, pão molhado, peru, maionese e pão." },
+            { "text": "Pressione de leve, espere um minuto e corte.", "timerSeconds": 60 }
+          ]
+        },
+        {
+          "name": "Sobras de Natal daqui",
+          "description": "Com chester e farofa",
+          "servings": 1,
+          "minutes": 15,
+          "difficulty": "Easy",
+          "containsAlcohol": false,
+          "ingredients": [
+            { "name": "pão de forma", "quantity": 3, "unit": "Slice" },
+            { "name": "chester ou tender", "quantity": 120, "unit": "Gram" },
+            { "name": "molho de assado", "quantity": 100, "unit": "Milliliter" },
+            { "name": "farofa pronta", "quantity": 2, "unit": "Tablespoon" },
+            { "name": "geleia de abacaxi", "quantity": 1, "unit": "Tablespoon", "substitute": "abacaxi grelhado" },
+            { "name": "maionese", "quantity": 1, "unit": "Tablespoon" }
+          ],
+          "steps": [
+            { "text": "Aqueça a carne até ficar bem quente por dentro." },
+            { "text": "Aqueça o molho e molhe uma fatia de pão." },
+            { "text": "Monte com maionese, carne, pão molhado, farofa e geleia." },
+            { "text": "Feche e doure na frigideira dos dois lados.", "timerSeconds": 240 }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "onigiri",
+      "name": "Onigiri",
+      "category": "Food",
+      "illustration": "onigiri",
+      "searchTerms": "bolinho de arroz haku ghibli spirited away",
+      "appearances": [
+        { "title": "a-viagem-de-chihiro", "scene": "Depois de Chihiro ver que os pais viraram porcos, Haku lhe dá bolinhos de arroz para consolá-la." }
+      ],
+      "recipes": [
+        {
+          "name": "Inspirada na cena",
+          "description": "Só arroz, sal e nori",
+          "servings": 3,
+          "minutes": 40,
+          "difficulty": "Easy",
+          "containsAlcohol": false,
+          "ingredients": [
+            { "name": "arroz japonês", "quantity": 1.5, "unit": "Cup" },
+            { "name": "água", "quantity": 1.75, "unit": "Cup" },
+            { "name": "sal", "quantity": 1, "unit": "Teaspoon" },
+            { "name": "nori", "quantity": 1, "unit": "Sheet" }
+          ],
+          "steps": [
+            { "text": "Lave o arroz até a água sair quase clara. Escorra." },
+            { "text": "Leve ao fogo com a água. Quando ferver, tampe e baixe o fogo.", "timerSeconds": 780 },
+            { "text": "Desligue e deixe descansar tampado.", "timerSeconds": 600 },
+            { "text": "Espere ficar morno. Molhe as mãos e passe sal nas palmas." },
+            { "text": "Aperte o arroz em triângulos, girando, sem esmagar." },
+            { "text": "Coloque uma tira de nori na base e coma no mesmo dia." }
+          ]
+        },
+        {
+          "name": "Recheado de atum",
+          "description": "Para levar de lanche",
+          "servings": 3,
+          "minutes": 45,
+          "difficulty": "Easy",
+          "containsAlcohol": false,
+          "ingredients": [
+            { "name": "arroz japonês", "quantity": 1.5, "unit": "Cup" },
+            { "name": "água", "quantity": 1.75, "unit": "Cup" },
+            { "name": "atum em lata", "quantity": 1, "unit": "Can", "note": "escorrido" },
+            { "name": "maionese", "quantity": 2, "unit": "Tablespoon" },
+            { "name": "shoyu", "quantity": 1, "unit": "Teaspoon" },
+            { "name": "nori", "quantity": 1, "unit": "Sheet" }
+          ],
+          "steps": [
+            { "text": "Lave o arroz e cozinhe com a água, tampado, em fogo baixo.", "timerSeconds": 780 },
+            { "text": "Desligue e deixe descansar tampado.", "timerSeconds": 600 },
+            { "text": "Misture o atum, a maionese e o shoyu." },
+            { "text": "Abra o arroz na palma molhada, ponha o recheio e feche." },
+            { "text": "Modele o triângulo e envolva com nori. Guarde na geladeira." }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "ratatouille-em-rodelas",
+      "name": "Ratatouille em rodelas",
+      "category": "Food",
+      "illustration": "ratatouille-em-rodelas",
+      "searchTerms": "confit byaldi legumes vegetariano remy ego pixar",
+      "appearances": [
+        { "title": "ratatouille", "scene": "O prato que Remy prepara leva o crítico Anton Ego de volta à infância e à comida da mãe." }
+      ],
+      "recipes": [
+        {
+          "name": "Inspirada na cena",
+          "description": "Rodelas finas em espiral",
+          "servings": 4,
+          "minutes": 100,
+          "difficulty": "Hard",
+          "containsAlcohol": false,
+          "ingredients": [
+            { "name": "abobrinha", "quantity": 2 },
+            { "name": "berinjela", "quantity": 1, "note": "fina" },
+            { "name": "tomate", "quantity": 4, "note": "firme" },
+            { "name": "abobrinha amarela", "quantity": 1, "substitute": "mais uma abobrinha verde" },
+            { "name": "pimentão vermelho", "quantity": 1 },
+            { "name": "cebola", "quantity": 1 },
+            { "name": "alho", "quantity": 3, "unit": "Clove" },
+            { "name": "tomate pelado em lata", "quantity": 300, "unit": "Gram" },
+            { "name": "azeite", "quantity": 3, "unit": "Tablespoon" },
+            { "name": "sal" }
+          ],
+          "steps": [
+            { "text": "Refogue cebola, pimentão e alho em metade do azeite.", "timerSeconds": 480 },
+            { "text": "Junte o tomate pelado e uma pitada de sal, cozinhe e bata até virar molho.", "timerSeconds": 600 },
+            { "text": "Espalhe o molho no fundo de uma forma redonda." },
+            { "text": "Corte os legumes em rodelas de uns 2 mm." },
+            { "text": "Monte uma espiral, alternando as cores." },
+            { "text": "Regue com o resto do azeite, cubra com papel-manteiga e asse a 170 °C.", "timerSeconds": 3000 },
+            { "text": "Tire o papel e asse até dourar as bordas.", "timerSeconds": 600 }
+          ]
+        },
+        {
+          "name": "Panela de terça-feira",
+          "description": "Tudo em cubos, uma panela só",
+          "servings": 4,
+          "minutes": 40,
+          "difficulty": "Easy",
+          "containsAlcohol": false,
+          "ingredients": [
+            { "name": "berinjela", "quantity": 1, "note": "em cubos" },
+            { "name": "abobrinha", "quantity": 2, "note": "em cubos" },
+            { "name": "pimentão vermelho", "quantity": 1, "note": "em cubos" },
+            { "name": "cebola", "quantity": 1 },
+            { "name": "alho", "quantity": 2, "unit": "Clove" },
+            { "name": "tomate pelado em lata", "quantity": 400, "unit": "Gram" },
+            { "name": "azeite", "quantity": 3, "unit": "Tablespoon" },
+            { "name": "sal" }
+          ],
+          "steps": [
+            { "text": "Doure a berinjela no azeite e reserve.", "timerSeconds": 420 },
+            { "text": "Na mesma panela, refogue cebola, pimentão e alho.", "timerSeconds": 360 },
+            { "text": "Junte tudo com o tomate e cozinhe tampado.", "timerSeconds": 1200 },
+            { "text": "Acerte o sal e sirva." }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "white-russian",
+      "name": "White Russian",
+      "category": "Drink",
+      "illustration": "white-russian",
+      "searchTerms": "drink coquetel café kahlua dude jeff bridges",
+      "appearances": [
+        { "title": "o-grande-lebowski", "scene": "O Dude bebe White Russians ao longo do filme." }
+      ],
+      "recipes": [
+        {
+          "name": "Inspirada no filme",
+          "description": "Vodca, licor de café e creme",
+          "servings": 1,
+          "minutes": 3,
+          "difficulty": "Easy",
+          "containsAlcohol": true,
+          "ingredients": [
+            { "name": "vodca", "quantity": 50, "unit": "Milliliter" },
+            { "name": "licor de café", "quantity": 25, "unit": "Milliliter" },
+            { "name": "creme de leite fresco", "quantity": 25, "unit": "Milliliter", "substitute": "leite integral" },
+            { "name": "gelo", "quantity": 1, "unit": "Glass" }
+          ],
+          "steps": [
+            { "text": "Encha um copo baixo com gelo." },
+            { "text": "Junte a vodca e o licor. Mexa." },
+            { "text": "Despeje o creme devagar sobre uma colher, para ele flutuar." }
+          ]
+        },
+        {
+          "name": "Sem álcool, com espresso",
+          "description": "Para quem veio pelo café",
+          "servings": 1,
+          "minutes": 5,
+          "difficulty": "Easy",
+          "containsAlcohol": false,
+          "ingredients": [
+            { "name": "café espresso", "quantity": 1, "unit": "Shot", "substitute": "café bem forte" },
+            { "name": "açúcar mascavo", "quantity": 1, "unit": "Teaspoon" },
+            { "name": "essência de baunilha sem álcool", "quantity": 2, "unit": "Drop" },
+            { "name": "creme de leite fresco", "quantity": 40, "unit": "Milliliter", "substitute": "leite integral" },
+            { "name": "gelo", "quantity": 1, "unit": "Glass" }
+          ],
+          "steps": [
+            { "text": "Dissolva o açúcar e a baunilha no café quente." },
+            { "text": "Espere amornar e despeje no copo com gelo.", "timerSeconds": 120 },
+            { "text": "Bata o creme de leve e despeje por cima." }
+          ]
+        }
+      ]
+    }
+  ]
+}

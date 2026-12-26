@@ -4,6 +4,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Cozinema.Api.IntegrationTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../Cozinema.Application/Cozinema.Application.csproj" />
     <ProjectReference Include="../Cozinema.Infrastructure/Cozinema.Infrastructure.csproj" />
   </ItemGroup>
