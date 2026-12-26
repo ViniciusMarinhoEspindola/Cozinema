@@ -44,6 +44,7 @@ expect "unknown dish" 404 "$(status "$api/api/v1/dishes/unknown")"
 
 expect "dish on the site" 1 "$(shows "$web/pratos/onigiri" 'Escolha a receita')"
 expect "search on the site" 1 "$(shows "$web/busca?q=lamen" 'href="/pratos/lamen-com-presunto"')"
+expect "recipes in the sitemap" 14 "$(shows "$web/sitemap.xml" "<loc>http://localhost:$WEB_PORT/receitas/")"
 expect "share image" 200 "$(status "$web/imagens/onigiri")"
 
 # Only "migrate" may know the owner of the database.
@@ -68,6 +69,7 @@ expect "ready without database" 503 "$(status "$api/health/ready")"
 expect "dish without database" 503 "$(status "$api/api/v1/dishes/onigiri")"
 expect "site without database" 1 "$(shows "$web/pratos/onigiri" 'Não foi possível carregar')"
 docker compose stop api
+expect "sitemap without API" 500 "$(status "$web/sitemap.xml")"
 expect "site without API" 1 "$(shows "$web/pratos/onigiri" 'Não foi possível carregar')"
 
 # Without its history, the first migration runs again and fails because the tables exist.
