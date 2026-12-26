@@ -7,6 +7,7 @@ Este documento descreve como o sistema é organizado hoje e as convenções que 
 ```mermaid
 flowchart LR
     navegador[Navegador] --> site[Site<br/>Next.js]
+    site -->|lê| api
     navegador -.->|somente no ambiente local| api
     api[API<br/>ASP.NET Core] -->|lê e grava dados| banco[(PostgreSQL)]
     migrate[migrate<br/>mesma imagem da API] -->|altera o esquema| banco
@@ -18,7 +19,18 @@ flowchart LR
 | API | `src/` | Regras, permissões e acesso aos dados |
 | Banco | `docker-compose.yml` | Dados |
 
-O site ainda não consome a API.
+O servidor do site consulta a API a cada pedido, no endereço da variável `API_URL`. O navegador não chama a API, conforme o [ADR 0008](adr/0008-web-rendering.md).
+
+## Organização do site
+
+| Pasta em `web/` | O que contém |
+| --- | --- |
+| `app/` | Rotas. Cada página consulta a API e monta as funcionalidades |
+| `features/` | Uma pasta por funcionalidade. As outras só importam o seu `index.ts` |
+| `components/` | Marca e componentes comuns, sem conhecer pratos ou receitas |
+| `lib/api/` | Cliente e tipos da API |
+
+A descrição das páginas está na [especificação do site](specs/public-site.md).
 
 ## Camadas da API
 
