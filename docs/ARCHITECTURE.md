@@ -80,11 +80,11 @@ A coluna "Situação" separa o que já é verificado do que passa a valer quando
 | A05 Injeção | Consultas parametrizadas e teste com entrada maliciosa | Com o primeiro endpoint de dados |
 | A06 Desenho inseguro | Limite de tamanho e de frequência na escrita | Com o primeiro endpoint de escrita |
 | A07 Autenticação | Fluxo do [ADR 0005](adr/0005-google-login.md), com proteção contra CSRF | Com o login |
-| A08 Integridade | Mudanças só por pull request, com CI obrigatório | Com a proteção da `main` |
+| A08 Integridade | Mudanças na `main` só por pull request, com CI e CodeQL obrigatórios, inclusive para administrador | Em vigor |
 | A09 Registro e alertas | Log sem dado pessoal nem segredo | Em vigor como regra de revisão |
 | A10 Condições excepcionais | Tratamento central de erros, tempo limite e resposta segura com o banco fora do ar | Em vigor |
 
-O `gitleaks` verifica segredos antes do commit e no histórico inteiro, no CI.
+O `gitleaks` verifica segredos antes do commit e no histórico inteiro, no CI. O GitHub também recusa push com segredo de formato conhecido.
 
 ## Qualidade
 
