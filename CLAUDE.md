@@ -24,6 +24,7 @@ No Windows, rode os scripts pelo Git Bash.
 - API: `dotnet run --project src/Cozinema.Api`, com `ConnectionStrings:Database` em `dotnet user-secrets`
 - Migrations: `dotnet run --project src/Cozinema.Api -- migrate`, com `ConnectionStrings:Migrations` também
 - Pratos de desenvolvimento: `dotnet run --project src/Cozinema.Api -- seed`
+- Contrato da API, depois de mudar endpoint ou DTO: `./scripts/generate-api.sh`
 - Site: `cd web && pnpm dev`
 - Um teste da API: `dotnet test --project tests/Api.IntegrationTests/Api.IntegrationTests.csproj --filter-method "*Nome*"`
 - Um teste do site: `cd web && pnpm test nome`

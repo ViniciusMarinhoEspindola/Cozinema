@@ -70,6 +70,19 @@ A resposta nunca diz qual dependência falhou. O detalhe vai para o log.
 
 O endpoint chama o caso de uso da Application, que lê por uma interface implementada na Infrastructure, conforme o [ADR 0006](adr/0006-data-access.md). Só o que é público é devolvido. As regras estão nas especificações do [catálogo](specs/catalog.md) e da [busca](specs/search.md).
 
+## Contrato da API
+
+O código da API é a fonte. Dele sai um documento OpenAPI, e do documento saem os tipos TypeScript do site:
+
+```mermaid
+flowchart LR
+    codigo[Endpoints e DTOs] --> doc[web/lib/api/openapi.json] --> tipos[web/lib/api/schema.d.ts]
+```
+
+Os dois arquivos ficam no Git, e ninguém os edita à mão. Quem muda um endpoint ou DTO roda `./scripts/generate-api.sh` e inclui o resultado no mesmo commit. O CI recusa arquivo desatualizado: o job da API confere o documento, e o do site confere os tipos.
+
+A API só publica o documento em desenvolvimento, em `/openapi/v1.json`.
+
 ## Banco
 
 O comando `migrate` atualiza o esquema e termina antes de a API subir. No ambiente local, o `seed` vem em seguida e adiciona os pratos de desenvolvimento. A API usa outro usuário, que não altera tabelas e tem cada consulta limitada a 5 segundos. Os motivos estão no [ADR 0007](adr/0007-migrations-and-database-roles.md), e o modelo, na [especificação do catálogo](specs/catalog.md).
