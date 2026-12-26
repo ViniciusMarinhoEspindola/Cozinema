@@ -1,6 +1,6 @@
 # Catálogo
 
-- **Status:** proposta
+- **Status:** aceita
 - **Relacionadas:** [busca](search.md), [ADR 0006](../adr/0006-data-access.md), [ADR 0007](../adr/0007-migrations-and-database-roles.md)
 
 ## O que faz
@@ -18,18 +18,28 @@ O prato da cena e a receita são separados: um prato existe uma vez e pode ter v
 | `Dish` | slug, name, category, illustration, search_terms | Slug único. `category` é `Food` ou `Drink`. `illustration` é uma chave interna. `search_terms` só serve à busca |
 | `Appearance` | dish_id, title_id, episode_id, scene, starts_at_seconds, media_version, timing_status, verified_at | Liga o prato à obra. O episódio é da mesma obra, e fica vazio em filme ou quando não foi confirmado |
 | `Recipe` | dish_id, name, description, servings, minutes, difficulty, contains_alcohol, status | Porções e minutos positivos. Só `Published` é pública |
-| `RecipeIngredient` | recipe_id, position, ingredient_id, quantity, unit, note, substitute | Quantidade positiva ou vazia ("a gosto"). Substituto é texto livre |
+| `RecipeIngredient` | recipe_id, position, ingredient_id, quantity, unit, note, substitute | Quantidade positiva ou vazia ("a gosto"). Unidade só com quantidade, e vazia para o que se conta, como ovos. Substituto é texto livre |
 | `RecipeStep` | recipe_id, position, text, timer_seconds | De 1 a 30 passos. Timer positivo ou vazio |
 | `Ingredient` | name, allergens | Nome único. Ver [alérgenos](#alérgenos) |
 
 - IDs são UUID v7. Enums são texto, com `CHECK` no banco.
 - `unit` é uma lista fechada em inglês. O site traduz.
-- Estados da receita: `Draft`, `Pending`, `Published`, `Rejected` e `Archived`.
+- Todo texto tem tamanho máximo, definido na entidade. Texto em branco conta como vazio.
 - As regras ficam no Domain. O que o banco consegue garantir também vira restrição: chaves, unicidade, `CHECK` e a chave composta `(episode_id, title_id)`, que impede ligar uma cena ao episódio de outra obra. O limite de 30 passos é garantido por `CHECK` na posição.
+
+### Estados da receita
+
+| De | Para |
+| --- | --- |
+| `Draft` | `Pending`, com ao menos um ingrediente e um passo |
+| `Pending` | `Published` ou `Rejected` |
+| `Published` | `Archived` |
+
+Qualquer outra mudança é recusada. Ingredientes e passos só mudam em `Draft`.
 
 ### Minuto da cena
 
-`timing_status` é `Unverified` ou `Verified`. `Verified` exige minuto e data de conferência, no Domain e no banco. A API só devolve o minuto quando ele está `Verified`. Caso contrário, o campo não vem na resposta, mesmo que exista no banco.
+`timing_status` é `Unverified` ou `Verified`. `Verified` exige minuto e data de conferência, no Domain e no banco. Mudar o minuto desfaz a conferência. A API só devolve o minuto quando ele está `Verified`. Caso contrário, o campo não vem na resposta, mesmo que exista no banco.
 
 ### Álcool
 
