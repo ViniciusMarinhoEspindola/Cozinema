@@ -28,9 +28,11 @@ Qualquer pessoa, sem login. O andamento fica só no navegador e nunca é enviado
 | Estado | Ações |
 | --- | --- |
 | Parado | Iniciar |
-| Correndo | Pausar, reiniciar |
-| Pausado | Continuar, reiniciar |
-| Terminado | Parar o aviso, reiniciar |
+| Correndo | Pausar, zerar |
+| Pausado | Continuar, zerar |
+| Terminado | Parar o aviso, zerar |
+
+"Zerar" volta ao tempo cheio, com o timer parado.
 
 - O navegador guarda a **hora em que o timer termina**, não uma contagem. Assim, o tempo continua certo depois de recarregar ou de a página ficar em segundo plano.
 - Ao terminar, o aviso é visual, sonoro e por vibração, e se repete por até 1 minuto ou até a pessoa parar. Se vários terminam juntos, há um só som, e cada um aparece na tela.

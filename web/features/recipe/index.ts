@@ -1,4 +1,5 @@
 export { Ingredients } from "./ingredients";
 export { difficultyLabels, formatTimer } from "./labels";
 export { SceneTimes } from "./scene-times";
+export { formatServings, parseServings, SERVINGS_PARAM } from "./servings";
 export { AlcoholWarning, Allergens } from "./warnings";
