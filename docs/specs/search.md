@@ -1,6 +1,6 @@
 # Busca
 
-- **Status:** proposta
+- **Status:** aceita
 - **Relacionadas:** [catálogo](catalog.md), [ADR 0004](../adr/0004-postgresql.md), [ADR 0006](../adr/0006-data-access.md)
 
 ## O que faz
