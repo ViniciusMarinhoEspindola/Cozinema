@@ -12,4 +12,6 @@ public interface ICatalogReader
     Task<TitleDetails?> FindTitleAsync(Slug slug, PageRequest page, CancellationToken cancellationToken);
 
     Task<DishDetails?> FindDishAsync(Slug slug, CancellationToken cancellationToken);
+
+    Task<PublishedRecipe?> FindRecipeAsync(Guid id, CancellationToken cancellationToken);
 }
