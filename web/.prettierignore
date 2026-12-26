@@ -1,0 +1,7 @@
+.next/
+coverage/
+out/
+next-env.d.ts
+pnpm-lock.yaml
+# Rewritten by "next dev".
+AGENTS.md
