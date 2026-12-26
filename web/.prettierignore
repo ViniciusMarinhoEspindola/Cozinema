@@ -3,5 +3,7 @@ coverage/
 out/
 next-env.d.ts
 pnpm-lock.yaml
+# Written by scripts/generate-api.sh.
+lib/api/
 # Rewritten by "next dev".
 AGENTS.md
