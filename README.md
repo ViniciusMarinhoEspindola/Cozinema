@@ -2,7 +2,7 @@
 
 **O prato em cena.** Receitas dos pratos que você viu em filmes, séries e animes.
 
-> Em desenvolvimento. Por enquanto, o repositório tem a base técnica: API, site, banco, testes e CI.
+> Em desenvolvimento. Já dá para buscar um prato, escolher a receita e cozinhar com ela no celular.
 
 ## Como rodar
 
@@ -62,10 +62,24 @@ dotnet ef migrations add NomeDaMudanca --project src/Cozinema.Infrastructure --s
 ./scripts/check.sh          # formatação, lint, tipos, build e testes
 ./scripts/check.sh --fast   # sem testes de integração nem build do site
 ./scripts/smoke-test.sh     # sobe o ambiente completo e testa
+./scripts/browser-test.sh   # sobe o ambiente completo e testa o site no navegador
 ./scripts/generate-api.sh   # atualiza os tipos do site depois de mudar a API
 ```
 
 No Windows, rode os scripts pelo Git Bash.
+
+O teste no navegador precisa do Chromium do Playwright. Instale-o uma vez, com `cd web && pnpm test:browser:install`.
+
+### Em um celular Android
+
+Som, vibração e tela acesa só se confirmam em um aparelho de verdade. O navegador só libera a tela acesa em endereço seguro, e `localhost` conta como seguro. Por isso, o celular acessa o site pelo cabo:
+
+1. No celular, ative as opções do desenvolvedor e a depuração USB. Conecte o cabo e aceite o computador.
+2. No computador, instale o [adb](https://developer.android.com/tools/releases/platform-tools) e confira se o aparelho aparece em `adb devices`.
+3. Com o ambiente rodando, use `adb reverse tcp:3000 tcp:3000`.
+4. Abra http://localhost:3000 no Chrome do celular.
+
+Para desfazer, use `adb reverse --remove tcp:3000`.
 
 ## Tecnologias
 
@@ -74,7 +88,7 @@ No Windows, rode os scripts pelo Git Bash.
 | API | ASP.NET Core em .NET 10, com EF Core |
 | Site | Next.js 16, React, TypeScript e Tailwind CSS |
 | Banco | PostgreSQL 18 |
-| Testes | xUnit, Testcontainers, ArchUnitNET e Vitest |
+| Testes | xUnit, Testcontainers, ArchUnitNET, Vitest, Playwright e axe |
 | Entrega | Docker e GitHub Actions |
 
 ## Documentação

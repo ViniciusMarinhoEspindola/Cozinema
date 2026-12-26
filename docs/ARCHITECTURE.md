@@ -29,6 +29,7 @@ O servidor do site consulta a API a cada pedido, no endereço da variável `API_
 | `features/` | Uma pasta por funcionalidade. As outras só importam o seu `index.ts` |
 | `components/` | Marca e componentes comuns, sem conhecer pratos ou receitas |
 | `lib/api/` | Cliente e tipos da API |
+| `e2e/` | Testes no navegador |
 
 A descrição das páginas está na [especificação do site](specs/public-site.md).
 
@@ -134,3 +135,5 @@ O `gitleaks` verifica segredos antes do commit e no histórico inteiro, no CI. O
 ## Qualidade
 
 `scripts/check.sh` roda os mesmos checks na máquina local e no CI. `scripts/smoke-test.sh` sobe o ambiente completo e prova que os dados sobrevivem à troca dos contêineres e que a API não sobe quando uma migration falha.
+
+`scripts/browser-test.sh` também sobe o ambiente completo e usa o site em um navegador com tamanho de celular: busca, modo cozinhar, teclado, uso sem JavaScript e acessibilidade com o axe, nos dois temas. Som, vibração e tela acesa são conferidos à mão, em um [celular Android](../README.md#em-um-celular-android).
