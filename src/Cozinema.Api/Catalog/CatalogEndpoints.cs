@@ -18,9 +18,10 @@ internal static class CatalogEndpoints
 
     public static void MapCatalogEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/titles/{slug}", GetTitleAsync).AllowAnonymous();
-        endpoints.MapGet("/dishes/{slug}", GetDishAsync).AllowAnonymous();
-        endpoints.MapGet("/recipes/{id:guid}", GetRecipeAsync).AllowAnonymous();
+        endpoints.MapGet("/titles/{slug}", GetTitleAsync).AllowAnonymous().WithMetadata(new PublicCacheMetadata());
+        endpoints.MapGet("/dishes/{slug}", GetDishAsync).AllowAnonymous().WithMetadata(new PublicCacheMetadata());
+        endpoints.MapGet("/recipes/{id:guid}", GetRecipeAsync)
+            .AllowAnonymous().WithMetadata(new PublicCacheMetadata());
     }
 
     private static async Task<Results<Ok<TitleDetails>, ProblemHttpResult>> GetTitleAsync(

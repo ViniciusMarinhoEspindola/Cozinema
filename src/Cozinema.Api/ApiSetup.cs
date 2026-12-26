@@ -23,6 +23,7 @@ internal static class ApiSetup
     {
         app.UseExceptionHandler();
         app.UseStatusCodePages();
+        app.UseMiddleware<PublicCacheMiddleware>();
         app.UseAuthentication();
         app.UseAuthorization();
 
