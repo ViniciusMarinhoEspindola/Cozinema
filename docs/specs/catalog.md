@@ -121,7 +121,7 @@ Sete pratos servem para desenvolver e demonstrar. O comando `seed`:
 
 - roda com o usuário restrito da API;
 - identifica obra e prato pelo slug, e ingrediente pelo nome, e só insere o que falta. Rodar de novo não duplica nem sobrescreve o que foi editado;
-- trata o prato como unidade: cenas e receitas entram junto com ele. Assim, uma receita renomeada ou apagada não volta;
+- trata o prato como unidade: obra, cenas, receitas e ingredientes só entram junto com um prato novo. Assim, o que foi renomeado ou apagado não volta;
 - grava tudo em uma transação, ou nada;
 - recusa o ambiente de produção, a menos que receba `--allow-production`.
 

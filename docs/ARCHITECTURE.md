@@ -60,7 +60,7 @@ A resposta nunca diz qual dependência falhou. O detalhe vai para o log.
 
 ## Banco
 
-O comando `migrate` atualiza o esquema e termina antes de a API subir. A API usa outro usuário, que não altera tabelas e tem cada consulta limitada a 5 segundos. Os motivos estão no [ADR 0007](adr/0007-migrations-and-database-roles.md), e o modelo, na [especificação do catálogo](specs/catalog.md).
+O comando `migrate` atualiza o esquema e termina antes de a API subir. No ambiente local, o `seed` vem em seguida e adiciona os pratos de desenvolvimento. A API usa outro usuário, que não altera tabelas e tem cada consulta limitada a 5 segundos. Os motivos estão no [ADR 0007](adr/0007-migrations-and-database-roles.md), e o modelo, na [especificação do catálogo](specs/catalog.md).
 
 ## Convenções de dados
 
