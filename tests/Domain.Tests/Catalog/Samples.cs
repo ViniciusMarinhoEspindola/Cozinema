@@ -12,4 +12,7 @@ internal static class Samples
 
     public static Title Movie() =>
         Title.Create(Slug("boreal"), "Boreal", TitleType.Movie, isAnime: true).ShouldSucceed();
+
+    public static Dish Dish() =>
+        Domain.Catalog.Dish.Create(Slug(), "Sample dish", DishCategory.Food, Slug()).ShouldSucceed();
 }
