@@ -1,0 +1,91 @@
+# Arquitetura
+
+Este documento descreve como o sistema é organizado hoje e as convenções que o código novo deve seguir. Os motivos de cada escolha estão em [adr/](adr/).
+
+## Visão geral
+
+```mermaid
+flowchart LR
+    navegador[Navegador] --> site[Site<br/>Next.js]
+    navegador -.->|somente no ambiente local| api
+    api[API<br/>ASP.NET Core] --> banco[(PostgreSQL)]
+```
+
+| Parte | Pasta | Responsabilidade |
+| --- | --- | --- |
+| Site | `web/` | Páginas e interação. Não acessa o banco nem contém regra de negócio |
+| API | `src/` | Regras, permissões e acesso aos dados |
+| Banco | `docker-compose.yml` | Dados |
+
+O site ainda não consome a API.
+
+## Camadas da API
+
+```mermaid
+flowchart TD
+    Api --> Infrastructure
+    Api --> Application
+    Infrastructure --> Application
+    Application --> Domain
+```
+
+| Projeto | O que contém | O que não pode conter |
+| --- | --- | --- |
+| `Cozinema.Domain` | Entidades e regras de negócio | Banco, HTTP ou outra camada |
+| `Cozinema.Application` | Casos de uso, com suas permissões e validações | Infrastructure ou Api |
+| `Cozinema.Infrastructure` | Banco e serviços externos | Api |
+| `Cozinema.Api` | Endpoints, autenticação e composição | Regra de negócio |
+
+[`tests/Architecture.Tests`](../tests/Architecture.Tests) cobra essas regras no CI.
+
+## Saúde do serviço
+
+| Rota | Significado | Banco fora do ar |
+| --- | --- | --- |
+| `/health/live` | O processo responde | 200 |
+| `/health/ready` | A API consegue atender | 503, em cerca de 3 segundos no máximo |
+
+A resposta nunca diz qual dependência falhou. O detalhe vai para o log.
+
+## Convenções de API
+
+- **Rotas:** prefixo `/api/v1`. A saúde do serviço fica fora dele.
+- **Acesso:** login exigido por padrão. Cada rota pública é liberada de forma explícita.
+- **Erros:** `ProblemDetails` com `traceId`, sem mensagem de exceção nem dado interno.
+- **Entrada e saída:** um DTO por operação. Entidades não saem da API nem entram nela.
+- **Listas:** sempre paginadas, com limite de 50 itens por página.
+- **Edição simultânea:** a versão da linha é conferida, e o conflito devolve 409.
+- **Dado de outra pessoa:** a resposta é 404, como se ele não existisse.
+
+## Convenções de dados
+
+- Toda mudança de esquema é uma migration versionada.
+- O banco também protege a integridade, com chaves, índices únicos e restrições.
+- Consultas são parametrizadas. SQL nunca é montado com texto recebido.
+- Leituras projetam só os campos necessários.
+- Testes de integração usam PostgreSQL real.
+
+## Segurança
+
+A coluna "Situação" separa o que já é verificado do que passa a valer quando a parte correspondente for criada.
+
+| Risco (OWASP Top 10:2025) | Controle | Situação |
+| --- | --- | --- |
+| A01 Controle de acesso | Login por padrão, e cada caso de uso confere quem é o dono do dado | Com o login |
+| A02 Configuração insegura | Contêineres sem root e portas locais só em `127.0.0.1` | Em vigor |
+| A02 Configuração insegura | CSP, HSTS e CORS restrito | Antes da publicação |
+| A03 Cadeia de suprimentos | Versões travadas, Actions fixadas por hash, imagens por digest, auditoria de pacotes e Dependabot | Em vigor |
+| A04 Falhas criptográficas | HTTPS e chaves de sessão protegidas | Antes da publicação |
+| A05 Injeção | Lint recusa `dangerouslySetInnerHTML` | Em vigor |
+| A05 Injeção | Consultas parametrizadas e teste com entrada maliciosa | Com o primeiro endpoint de dados |
+| A06 Desenho inseguro | Limite de tamanho e de frequência na escrita | Com o primeiro endpoint de escrita |
+| A07 Autenticação | Fluxo do [ADR 0005](adr/0005-google-login.md), com proteção contra CSRF | Com o login |
+| A08 Integridade | Mudanças só por pull request, com CI obrigatório | Com a proteção da `main` |
+| A09 Registro e alertas | Log sem dado pessoal nem segredo | Em vigor como regra de revisão |
+| A10 Condições excepcionais | Tratamento central de erros, tempo limite e resposta segura com o banco fora do ar | Em vigor |
+
+O `gitleaks` verifica segredos antes do commit e no histórico inteiro, no CI.
+
+## Qualidade
+
+`scripts/check.sh` roda os mesmos checks na máquina local e no CI. `scripts/smoke-test.sh` sobe o ambiente completo e prova que os dados sobrevivem à troca dos contêineres.
