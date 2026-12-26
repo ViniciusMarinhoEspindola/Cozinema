@@ -1,3 +1,8 @@
+using Cozinema.Application.Common;
+using Cozinema.Domain;
+using Cozinema.Infrastructure.Database;
+using Microsoft.AspNetCore.Http.HttpResults;
+
 namespace Cozinema.Api.Http;
 
 /// <summary>Every error is a ProblemDetails with a stable "code" and no internal detail.</summary>
@@ -9,6 +14,28 @@ internal static class Problems
     {
         services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
             context.ProblemDetails.Extensions.TryAdd(Code, CodeFor(context.HttpContext.Response.StatusCode)));
+
+        services.Configure<ExceptionHandlerOptions>(options => options.StatusCodeSelector = exception =>
+            DatabaseFailure.IsUnavailable(exception)
+                ? StatusCodes.Status503ServiceUnavailable
+                : StatusCodes.Status500InternalServerError);
+
+        // In development the default is to throw, which would hide the 400.
+        services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
+    }
+
+    public static ProblemHttpResult ToProblem(this DomainError error)
+    {
+        var extensions = new Dictionary<string, object?> { [Code] = error.Code };
+        if (error is InvalidRequest invalid)
+        {
+            extensions["errors"] = invalid.Fields;
+            return TypedResults.Problem(statusCode: StatusCodes.Status400BadRequest, extensions: extensions);
+        }
+
+        return error == Errors.NotFound
+            ? TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, extensions: extensions)
+            : throw new InvalidOperationException($"No HTTP status for error '{error.Code}'.");
     }
 
     private static string CodeFor(int status) => status switch

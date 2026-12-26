@@ -1,4 +1,7 @@
+using Cozinema.Application.Catalog;
+using Cozinema.Infrastructure.Catalog;
 using Cozinema.Infrastructure.Database;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -9,13 +12,25 @@ public static class DependencyInjection
 {
     public const string ReadyTag = "ready";
 
+    // For a server that stops answering, which cannot enforce its own limit. The limit of a command is
+    // longer than the one of the server, which gives a clearer error.
+    private const int ConnectionTimeoutSeconds = 5;
+    private const int CommandTimeoutSeconds = 8;
+
     private static readonly TimeSpan DatabaseCheckTimeout = TimeSpan.FromSeconds(3);
 
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetRequiredConnectionString("Database");
+        var connectionString = new NpgsqlConnectionStringBuilder(configuration.GetRequiredConnectionString("Database"))
+        {
+            Timeout = ConnectionTimeoutSeconds,
+            CommandTimeout = CommandTimeoutSeconds,
+        }.ConnectionString;
 
         services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+        services.AddDbContext<CozinemaDbContext>((provider, options) =>
+            options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
+        services.AddScoped<ICatalogReader, CatalogReader>();
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", tags: [ReadyTag], timeout: DatabaseCheckTimeout);
 
