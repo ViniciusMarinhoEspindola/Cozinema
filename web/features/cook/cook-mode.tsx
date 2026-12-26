@@ -16,6 +16,7 @@ import { OtherTimers } from "./other-timers";
 import { type CookStep, isRinging } from "./session";
 import { StepTimer } from "./step-timer";
 import { createCookStore } from "./store";
+import { useWakeLock } from "./use-wake-lock";
 
 type Recipe = {
   id: string;
@@ -58,6 +59,7 @@ export function CookMode({ recipe }: { recipe: Recipe }) {
     () => null,
   );
   const [leaving, setLeaving] = useState<Leaving | null>(null);
+  const screenMayTurnOff = useWakeLock();
   const params = useSearchParams();
   const router = useRouter();
 
@@ -191,6 +193,12 @@ export function CookMode({ recipe }: { recipe: Recipe }) {
           Você ajustou para {formatServings(servings)}. Os passos, os tempos e
           os timers são os da receita original, para{" "}
           {formatServings(recipe.servings)}.
+        </p>
+      )}
+      {screenMayTurnOff && (
+        <p className="text-sm">
+          Este navegador pode apagar a tela. Aumente o tempo de bloqueio do
+          aparelho.
         </p>
       )}
 
