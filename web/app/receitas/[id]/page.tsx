@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/brand/site-header";
 import { Loading } from "@/components/ui/loading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Unavailable } from "@/components/ui/unavailable";
+import { CookLink, signSteps } from "@/features/cook";
 import { DishIllustration, getIllustration } from "@/features/dish";
 import {
   AlcoholWarning,
@@ -100,6 +101,9 @@ async function RecipeContent({
             ))}
           </ol>
         </section>
+        <div className="sticky bottom-0 bg-canvas pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <CookLink recipeId={recipe.id} signature={signSteps(recipe.steps)} />
+        </div>
       </div>
     </>
   );
