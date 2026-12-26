@@ -1,1 +1,78 @@
 @import "tailwindcss";
+
+@theme {
+  /* Only the colors below exist. The default palette is turned off. */
+  --color-*: initial;
+
+  /* The same in both themes. */
+  --color-brand: #ffc94d;
+  --color-plum: #2a0f22;
+  --color-red: #d91e46;
+  --color-warning: #ffd84a;
+  --color-white: #fff;
+
+  /* They follow the theme of the device. */
+  --color-canvas: light-dark(#fff, #1b0f19);
+  --color-ink: light-dark(#2a0f22, #fbeef4);
+  --color-muted: light-dark(#735a6b, #c3a5b7);
+  --color-surface: light-dark(#fbf0f5, #2a1826);
+  --color-line: light-dark(#ecdfe7, #40293a);
+  /* Border of controls, which needs more contrast than a divider. */
+  --color-control: light-dark(#8f7486, #94788a);
+  --color-accent: light-dark(#c01439, #ff7d98);
+
+  /* Background behind the illustration of a dish, always with plum text. */
+  --color-dish-sky: #8fd3e8;
+  --color-dish-blue: #9fb8f5;
+  --color-dish-yellow: #ffc94d;
+  --color-dish-purple: #c9a7f0;
+  --color-dish-pink: #ffa9b8;
+  --color-dish-green: #b6dc7a;
+  --color-dish-orange: #ff9a6b;
+
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-display: var(--font-lilita-one), var(--font-figtree), sans-serif;
+
+  --radius-control: 0.875rem;
+  --radius-card: 1.25rem;
+  --radius-hero: 1.5rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+/* Background with a fixed light color: the text and the focus ring do not follow the theme. */
+@utility on-color {
+  color: var(--color-plum);
+
+  & :focus-visible {
+    outline-color: var(--color-plum);
+  }
+}
