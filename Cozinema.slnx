@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Cozinema.Api/Cozinema.Api.csproj" />
+    <Project Path="src/Cozinema.Application/Cozinema.Application.csproj" />
+    <Project Path="src/Cozinema.Domain/Cozinema.Domain.csproj" />
+    <Project Path="src/Cozinema.Infrastructure/Cozinema.Infrastructure.csproj" />
+  </Folder>
+</Solution>

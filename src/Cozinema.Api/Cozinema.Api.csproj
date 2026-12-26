@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../Cozinema.Application/Cozinema.Application.csproj" />
+    <ProjectReference Include="../Cozinema.Infrastructure/Cozinema.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
