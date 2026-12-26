@@ -71,7 +71,7 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-accent);
+    outline: 3px solid var(--focus-ring, var(--color-accent));
     outline-offset: 2px;
   }
 
@@ -87,9 +87,6 @@
 
 /* Background with a fixed light color: the text and the focus ring do not follow the theme. */
 @utility on-color {
+  --focus-ring: var(--color-plum);
   color: var(--color-plum);
-
-  & :focus-visible {
-    outline-color: var(--color-plum);
-  }
 }
