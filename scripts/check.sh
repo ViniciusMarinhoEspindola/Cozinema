@@ -39,6 +39,7 @@ check_api() {
   step "API: restore" dotnet restore --locked-mode
   step "API: formatting" dotnet format --no-restore --verify-no-changes
   step "API: build" dotnet build --no-restore --configuration Release
+  step "API: contract" ./scripts/generate-api.sh --check
   step "API: domain tests" test_project Domain.Tests
   step "API: application tests" test_project Application.Tests
   step "API: architecture tests" test_project Architecture.Tests
@@ -51,6 +52,7 @@ check_web() {
   cd web
   step "Web: install" pnpm install --frozen-lockfile
   step "Web: formatting" pnpm format:check
+  step "Web: API types" pnpm api:check
   step "Web: lint" pnpm lint
   step "Web: types" pnpm typecheck
   step "Web: unit tests" pnpm test
