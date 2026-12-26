@@ -102,6 +102,7 @@ A unidade é traduzida e vai para o plural a partir de 2. O nome do ingrediente 
 | 62:30 | 15 min | Dê o play e comece a cozinhar aos 47 min |
 | 15:00 | 15 min | Dê o play e comece a cozinhar na mesma hora |
 | 3:30 | 10 min | Comece a cozinhar 7 min antes do play |
+| 80:00 | 15 min | Dê o play e comece a cozinhar aos 65 min (1h05) |
 
 ## Aparência
 
