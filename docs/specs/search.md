@@ -19,7 +19,7 @@ Acha pratos por obra, episódio, prato ou ingrediente, sem depender de acento e 
 
 ## Como o texto é lido
 
-1. Maiúsculas e acentos são ignorados.
+1. Maiúsculas e acentos são ignorados. Pontuação nas bordas das palavras também: `Friends - S05E09` e `friends (t5 e9)` funcionam.
 2. Temporada e episódio são reconhecidos em `t5 e9`, `t5e9`, `s5e9`, `5x09` e `temporada 5 episódio 9`. Também vale só um dos dois, como `t5`.
 3. Palavras vazias saem: "receita", "de", "do", "da", "o", "a", "filme", "série", "anime", "episódio", "temporada". Se não sobrar nada, elas voltam a valer como texto.
 4. O que resta são as palavras da busca. O limite de 8 conta depois desses passos.

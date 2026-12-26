@@ -37,6 +37,7 @@ expect "tables of the catalog" 8 "$(query "SELECT count(*) FROM pg_tables WHERE 
 
 expect "dishes" 7 "$(query "SELECT count(*) FROM dishes;")"
 expect "public dish" 200 "$(status "$api/api/v1/dishes/onigiri")"
+expect "search" 1 "$(curl --silent --max-time 10 "$api/api/v1/search?q=s%C3%A9rie%20friends%20temporada%205%20epis%C3%B3dio%209" | grep -c '"total":1,')"
 expect "unknown dish" 404 "$(status "$api/api/v1/dishes/unknown")"
 
 # Only "migrate" may know the owner of the database.
