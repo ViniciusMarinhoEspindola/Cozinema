@@ -14,10 +14,11 @@ import {
   difficultyLabels,
   formatTimer,
   Ingredients,
+  RecipeStructuredData,
   SceneTimes,
 } from "@/features/recipe";
 import { getDish, getRecipe } from "@/lib/api/client";
-import { pageMetadata } from "@/lib/site";
+import { absoluteUrl, pageMetadata } from "@/lib/site";
 
 export async function generateMetadata({
   params,
@@ -66,6 +67,11 @@ async function RecipeContent({
   const recipe = result.data;
   return (
     <>
+      <RecipeStructuredData
+        recipe={recipe}
+        url={absoluteUrl(`/receitas/${recipe.id}`)}
+        image={absoluteUrl(shareImage(recipe.dish.illustration))}
+      />
       <div
         className={`on-color ${getIllustration(recipe.dish.illustration).background}`}
       >
