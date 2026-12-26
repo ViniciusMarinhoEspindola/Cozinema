@@ -37,7 +37,7 @@ public sealed record AppearanceDetails(
     int? Episode,
     string? Scene,
     string? MediaVersion,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? StartsAtSeconds);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? StartsAtSeconds = null);
 
 public sealed record RecipeSummary(
     Guid Id,

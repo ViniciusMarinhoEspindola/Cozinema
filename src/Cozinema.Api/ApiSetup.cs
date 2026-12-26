@@ -15,7 +15,13 @@ internal static class ApiSetup
         builder.Services.AddProblems();
         builder.Services.AddLoginByDefault();
         builder.Services.ConfigureHttpJsonOptions(options =>
-            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        {
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+
+            // By default "5" is also read as a number, and the contract would say number or text.
+            options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+        });
+        builder.Services.AddApiDescription();
         builder.Services.AddInfrastructure(builder.Configuration);
         builder.Services.AddCatalog();
         builder.Services.AddSearch();
@@ -30,11 +36,16 @@ internal static class ApiSetup
         app.UseAuthorization();
 
         app.MapHealthEndpoints();
+        if (app.Environment.IsDevelopment())
+        {
+            app.MapOpenApi().AllowAnonymous();
+        }
+
         var api = app.MapGroup("/api/v1");
         api.MapCatalogEndpoints();
         api.MapSearchEndpoints();
 
         // Without this, the login rule would answer 401 to addresses that do not exist.
-        app.MapFallback("{*path}", () => TypedResults.NotFound()).AllowAnonymous();
+        app.MapFallback("{*path}", () => TypedResults.NotFound()).AllowAnonymous().ExcludeFromDescription();
     }
 }

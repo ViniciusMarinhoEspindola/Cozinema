@@ -8,6 +8,8 @@ namespace Cozinema.Api.Catalog;
 
 internal static class CatalogEndpoints
 {
+    private const string Tag = "Catalog";
+
     public static void AddCatalog(this IServiceCollection services)
     {
         services.AddSingleton<IValidator<PageRequest>, PageRequestValidator>();
@@ -18,10 +20,24 @@ internal static class CatalogEndpoints
 
     public static void MapCatalogEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/titles/{slug}", GetTitleAsync).AllowAnonymous().WithMetadata(new PublicCacheMetadata());
-        endpoints.MapGet("/dishes/{slug}", GetDishAsync).AllowAnonymous().WithMetadata(new PublicCacheMetadata());
+        endpoints.MapGet("/titles/{slug}", GetTitleAsync)
+            .AllowAnonymous()
+            .WithMetadata(new PublicCacheMetadata())
+            .WithName("GetTitle")
+            .WithTags(Tag)
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound);
+        endpoints.MapGet("/dishes/{slug}", GetDishAsync)
+            .AllowAnonymous()
+            .WithMetadata(new PublicCacheMetadata())
+            .WithName("GetDish")
+            .WithTags(Tag)
+            .ProducesProblems(StatusCodes.Status404NotFound);
         endpoints.MapGet("/recipes/{id:guid}", GetRecipeAsync)
-            .AllowAnonymous().WithMetadata(new PublicCacheMetadata());
+            .AllowAnonymous()
+            .WithMetadata(new PublicCacheMetadata())
+            .WithName("GetRecipe")
+            .WithTags(Tag)
+            .ProducesProblems(StatusCodes.Status404NotFound);
     }
 
     private static async Task<Results<Ok<TitleDetails>, ProblemHttpResult>> GetTitleAsync(
