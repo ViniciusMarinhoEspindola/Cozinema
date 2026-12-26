@@ -2,7 +2,7 @@ using Cozinema.Domain.Catalog;
 
 namespace Cozinema.Domain.Tests.Catalog;
 
-/// <summary>Valid entities with made-up data.</summary>
+
 internal static class Samples
 {
     public static Slug Slug(string value = "sample") => Domain.Catalog.Slug.Create(value).ShouldSucceed();
@@ -15,4 +15,8 @@ internal static class Samples
 
     public static Dish Dish() =>
         Domain.Catalog.Dish.Create(Slug(), "Sample dish", DishCategory.Food, Slug()).ShouldSucceed();
+
+    public static Ingredient Ingredient() =>
+        Domain.Catalog.Ingredient.Create("Sample ingredient", allergens: null).ShouldSucceed();
 }
+
