@@ -15,6 +15,7 @@ public sealed class LoginByDefaultTests(PostgresFixture postgres)
     private static readonly string[] PublicRoutes =
     [
         "/api/v1/dishes/{slug}",
+        "/api/v1/recipes/{id:guid}",
         "/api/v1/titles/{slug}",
         "/health/live",
         "/health/ready",

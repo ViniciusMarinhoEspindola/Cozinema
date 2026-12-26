@@ -97,4 +97,56 @@ internal sealed class CatalogReader(CozinemaDbContext context) : ICatalogReader
         return new DishDetails(
             dish.Slug.Value, dish.Name, dish.Category, dish.Illustration.Value, appearances, recipes);
     }
+
+    public async Task<PublishedRecipe?> FindRecipeAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var found = await (
+            from recipe in context.Recipes.AsNoTracking()
+            where recipe.Id == id && recipe.Status == RecipeStatus.Published
+            join dish in VisibleDishes.Get(context) on recipe.DishId equals dish.Id
+            select new
+            {
+                recipe.Name,
+                recipe.Description,
+                recipe.Servings,
+                recipe.Minutes,
+                recipe.Difficulty,
+                recipe.ContainsAlcohol,
+                Dish = new DishSummary(dish.Slug.Value, dish.Name, dish.Category, dish.Illustration.Value),
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (found is null)
+        {
+            return null;
+        }
+
+        var ingredients = await (
+            from item in context.Set<RecipeIngredient>().AsNoTracking()
+            where item.RecipeId == id
+            join ingredient in context.Ingredients on item.IngredientId equals ingredient.Id
+            orderby item.Position
+            select new PublishedIngredient(
+                new RecipeIngredientDetails(
+                    ingredient.Name, item.Quantity, item.Unit, item.Note, item.Substitute),
+                new IngredientAllergens(ingredient.Allergens, ingredient.AllergensReviewed)))
+            .ToListAsync(cancellationToken);
+
+        var steps = await context.Set<RecipeStep>().AsNoTracking()
+            .Where(step => step.RecipeId == id)
+            .OrderBy(step => step.Position)
+            .Select(step => new RecipeStepDetails(step.Text, step.TimerSeconds))
+            .ToListAsync(cancellationToken);
+
+        return new PublishedRecipe(
+            id,
+            found.Name,
+            found.Description,
+            found.Dish,
+            found.Servings,
+            found.Minutes,
+            found.Difficulty,
+            found.ContainsAlcohol,
+            ingredients,
+            steps);
+    }
 }

@@ -13,12 +13,14 @@ internal static class CatalogEndpoints
         services.AddSingleton<IValidator<PageRequest>, PageRequestValidator>();
         services.AddScoped<GetTitleHandler>();
         services.AddScoped<GetDishHandler>();
+        services.AddScoped<GetRecipeHandler>();
     }
 
     public static void MapCatalogEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/titles/{slug}", GetTitleAsync).AllowAnonymous();
         endpoints.MapGet("/dishes/{slug}", GetDishAsync).AllowAnonymous();
+        endpoints.MapGet("/recipes/{id:guid}", GetRecipeAsync).AllowAnonymous();
     }
 
     private static async Task<Results<Ok<TitleDetails>, ProblemHttpResult>> GetTitleAsync(
@@ -36,6 +38,13 @@ internal static class CatalogEndpoints
         string slug, GetDishHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(slug, cancellationToken);
+        return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
+    }
+
+    private static async Task<Results<Ok<RecipeDetails>, ProblemHttpResult>> GetRecipeAsync(
+        Guid id, GetRecipeHandler handler, CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(id, cancellationToken);
         return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
     }
 }
