@@ -33,6 +33,14 @@ expect "web" 200 "$(status "$web/")"
 expect "live" 200 "$(status "$api/health/live")"
 expect "ready" 200 "$(status "$api/health/ready")"
 
+expect "tables of the catalog" 8 "$(query "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename NOT LIKE '\_\_%';")"
+
+# The API must not know the owner of the database.
+expect "database settings of the API" ConnectionStrings__Database \
+  "$(docker compose exec -T api printenv | cut -d= -f1 | grep ConnectionStrings)"
+expect "database user of the API" cozinema_api \
+  "$(docker compose exec -T api printenv ConnectionStrings__Database | grep -o 'Username=[^;]*' | cut -d= -f2)"
+
 # The data must survive when the containers are recreated.
 query "CREATE TABLE persistence_check (note text); INSERT INTO persistence_check VALUES ('kept');"
 docker compose down
@@ -42,5 +50,16 @@ expect "data after down and up" kept "$(query "SELECT note FROM persistence_chec
 docker compose stop db
 expect "live without database" 200 "$(status "$api/health/live")"
 expect "ready without database" 503 "$(status "$api/health/ready")"
+
+# Without its history, the first migration runs again and fails because the tables exist.
+docker compose down
+docker compose up --wait db
+query 'DELETE FROM "__EFMigrationsHistory";'
+if docker compose up --wait; then
+  echo "FAILED: the stack started with a broken migration" >&2
+  exit 1
+fi
+expect "running services after a broken migration" db "$(docker compose ps --status running --services | grep -v web)"
+expect "reason in the log" 1 "$(docker compose logs migrate | grep -c 'Migration failed')"
 
 echo "Smoke test passed."

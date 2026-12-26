@@ -24,18 +24,35 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
+  # Updates the schema and ends. The only container that knows the owner of the database.
+  migrate:
+    # Built by the "api" service. Building it here too could write the same tag twice at once.
+    image: cozinema-api
+    pull_policy: never
+    command: ["migrate"]
+    environment:
+      ConnectionStrings__Migrations: Host=db;Database=cozinema;Username=cozinema;Password=${POSTGRES_PASSWORD:-cozinema}
+      ConnectionStrings__Database: &api-database Host=db;Database=cozinema;Username=cozinema_api;Password=${API_DB_PASSWORD:-cozinema_api}
+    depends_on:
+      db:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
   api:
     image: cozinema-api
     build:
       context: .
       dockerfile: src/Cozinema.Api/Dockerfile
     environment:
-      ConnectionStrings__Database: Host=db;Database=cozinema;Username=cozinema;Password=${POSTGRES_PASSWORD:-cozinema}
+      ConnectionStrings__Database: *api-database
     ports:
       - "127.0.0.1:${API_PORT:-5080}:8080"
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--output-document=/dev/null", "http://127.0.0.1:8080/health/ready"]
       interval: 10s
