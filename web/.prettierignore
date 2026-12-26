@@ -1,5 +1,6 @@
 .next/
 coverage/
+test-results/
 out/
 next-env.d.ts
 pnpm-lock.yaml

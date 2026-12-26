@@ -1,0 +1,60 @@
+import { expect, test } from "@playwright/test";
+import { expectAccessible, openRecipe, startCooking } from "./helpers";
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`${colorScheme} theme`, () => {
+    // Without the animations, axe does not measure a color in the middle of a change.
+    test.use({ colorScheme, contextOptions: { reducedMotion: "reduce" } });
+
+    for (const [address, content] of [
+      ["/", "Prato do dia"],
+      ["/busca?q=lamen", "Lámen com presunto"],
+      ["/busca?q=nada-com-este-nome", "Ver todos"],
+      ["/obras/food-wars", "Food Wars!"],
+      ["/pratos/nao-existe", "Não encontrado"],
+    ] as const) {
+      test(address, async ({ page }) => {
+        await page.goto(address);
+        await expect(page.getByText(content).first()).toBeVisible();
+        await expectAccessible(page);
+      });
+    }
+
+    test("dish with the scene open, and recipe with other servings", async ({
+      page,
+    }) => {
+      await page.goto("/pratos/white-russian");
+      await page.getByText("Mostrar a cena").click();
+      await expectAccessible(page);
+
+      await page.getByRole("link", { name: "Inspirada no filme" }).click();
+      await page.getByRole("button", { name: "Mais porções" }).click();
+      await expect(page.getByRole("status")).toHaveText("2 porções");
+      await expectAccessible(page);
+    });
+
+    test("cook mode, with timers and the confirmation", async ({ page }) => {
+      await page.clock.install();
+      await openRecipe(page, "onigiri", "Recheado de atum");
+      await startCooking(page);
+      await expectAccessible(page);
+
+      await page.getByRole("button", { name: "Iniciar timer" }).click();
+      await page.getByRole("button", { name: "Próximo" }).click();
+      await page.getByRole("button", { name: "Iniciar timer" }).click();
+      await expectAccessible(page);
+
+      await page.getByRole("link", { name: "Sair" }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await expectAccessible(page);
+      await page.getByRole("button", { name: "Continuar cozinhando" }).click();
+
+      await page.clock.fastForward("15:00");
+      await expect(page.getByText("Tempo encerrado")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Parar aviso do passo 1" }),
+      ).toBeVisible();
+      await expectAccessible(page);
+    });
+  });
+}

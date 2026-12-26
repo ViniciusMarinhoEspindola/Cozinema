@@ -13,5 +13,11 @@ export default defineConfig([
       "react/no-danger-with-children": "error",
     },
   },
-  globalIgnores([".next/**", "out/**", "coverage/**", "next-env.d.ts"]),
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "coverage/**",
+    "test-results/**",
+    "next-env.d.ts",
+  ]),
 ]);
