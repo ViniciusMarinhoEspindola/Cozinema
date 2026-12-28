@@ -59,6 +59,11 @@ public sealed class DishTests
         dish.AddAppearance(Samples.Movie(), null, "A scene.", "Blu-ray", 60).ShouldSucceed();
 
         Assert.Equal(4, dish.Appearances.Count);
+
+        var (first, second) = (dish.Appearances.First(), dish.Appearances.ElementAt(1));
+        dish.ChangeAppearance(second, movie, null, "A scene. ", "Blu-ray", 60).ShouldFail("appearance.duplicate");
+        Assert.Equal(61, second.StartsAtSeconds);
+        dish.ChangeAppearance(first, movie, null, "A scene.", "Blu-ray", 60).ShouldSucceed();
     }
 
     [Fact]
@@ -210,7 +215,7 @@ public sealed class DishTests
             var dish = Samples.Dish();
             var appearance = dish.AddAppearance(series, first, "Scene", "Extended", 60).ShouldSucceed();
             appearance.VerifyTiming(Verifier, Now).ShouldSucceed();
-            appearance.Change(title, episode, scene, mediaVersion, start).ShouldSucceed();
+            dish.ChangeAppearance(appearance, title, episode, scene, mediaVersion, start).ShouldSucceed();
 
             Assert.Equal(
                 (title.Id, episode?.Id, scene, mediaVersion, start),
@@ -231,9 +236,9 @@ public sealed class DishTests
         appearance.VerifyTiming(Verifier, Now).ShouldSucceed();
 
         dish.AddAppearance(movie, startsAtSeconds: -1).ShouldFail("appearance.starts_at_seconds.invalid");
-        appearance.Change(movie, null, "New", null, -1)
+        dish.ChangeAppearance(appearance, movie, null, "New", null, -1)
             .ShouldFail("appearance.starts_at_seconds.invalid");
-        appearance.Change(movie, episode, "New", null, 60)
+        dish.ChangeAppearance(appearance, movie, episode, "New", null, 60)
             .ShouldFail("appearance.episode_id.from_another_title");
 
         Assert.Equal(("Scene", 60, TimingStatus.Verified), (appearance.Scene, appearance.StartsAtSeconds, appearance.TimingStatus));
