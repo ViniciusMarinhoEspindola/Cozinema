@@ -17,6 +17,7 @@ internal sealed class TitleConfiguration : IEntityTypeConfiguration<Title>
         });
 
         builder.Property(title => title.Id).ValueGeneratedNever();
+        builder.HasVersion();
         builder.HasIndex(title => title.Slug).IsUnique();
         builder.Property(title => title.Name).HasMaxLength(Title.MaxNameLength);
         builder.Property(title => title.OriginalName).HasMaxLength(Title.MaxNameLength);

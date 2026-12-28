@@ -29,16 +29,24 @@ internal static class Problems
 
     public static ProblemHttpResult ToProblem(this DomainError error)
     {
+        var status = error switch
+        {
+            InvalidRequest => StatusCodes.Status400BadRequest,
+            RefusedByState => StatusCodes.Status409Conflict,
+            _ when error == Errors.NotFound => StatusCodes.Status404NotFound,
+            _ => throw new InvalidOperationException($"No HTTP status for error '{error.Code}'."),
+        };
         var extensions = new Dictionary<string, object?> { [Code] = error.Code };
         if (error is InvalidRequest invalid)
         {
             extensions["errors"] = invalid.Fields;
-            return TypedResults.Problem(statusCode: StatusCodes.Status400BadRequest, extensions: extensions);
+        }
+        else if (error is RefusedByState { Field: { } field })
+        {
+            extensions["errors"] = new Dictionary<string, string[]> { [field] = [error.Message] };
         }
 
-        return error == Errors.NotFound
-            ? TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, extensions: extensions)
-            : throw new InvalidOperationException($"No HTTP status for error '{error.Code}'.");
+        return TypedResults.Problem(statusCode: status, extensions: extensions);
     }
 
     private static string CodeFor(int status) => status switch

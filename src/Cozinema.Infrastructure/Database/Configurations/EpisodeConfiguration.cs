@@ -15,6 +15,7 @@ internal sealed class EpisodeConfiguration : IEntityTypeConfiguration<Episode>
         });
 
         builder.Property(episode => episode.Id).ValueGeneratedNever();
+        builder.HasVersion();
         builder.HasIndex(episode => new { episode.TitleId, episode.Season, episode.Number }).IsUnique();
     }
 }

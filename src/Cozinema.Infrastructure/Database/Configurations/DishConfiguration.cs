@@ -17,6 +17,7 @@ internal sealed class DishConfiguration : IEntityTypeConfiguration<Dish>
         });
 
         builder.Property(dish => dish.Id).ValueGeneratedNever();
+        builder.HasVersion();
         builder.HasIndex(dish => dish.Slug).IsUnique();
         builder.Property(dish => dish.Name).HasMaxLength(Dish.MaxNameLength);
         builder.Property(dish => dish.SearchTerms).HasMaxLength(Dish.MaxSearchTermsLength);
