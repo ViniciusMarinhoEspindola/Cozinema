@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
 
@@ -32,6 +33,29 @@ export async function signIn(page: Page, account: string) {
   await expect(
     page.getByRole("link", { name: "Conta", exact: true }),
   ).toBeVisible();
+}
+
+/**
+ * There is no screen to change a role. The command of the API has its own tests, and starting it in each
+ * test would be slow, so this goes straight to the database of scripts/browser-test.sh.
+ */
+export async function signInAsAdmin(page: Page, account: string) {
+  await signIn(page, account);
+  const changed = execFileSync(
+    "docker",
+    [
+      ...["compose", "exec", "-T", "db"],
+      ...["sh", "-c", 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "$0"'],
+      `UPDATE users SET role = 'Administrator' WHERE google_subject = 'fake-${account}'`,
+    ],
+    { cwd: "..", encoding: "utf8" },
+  );
+  expect(changed.trim()).toBe("UPDATE 1");
+}
+
+/** Next.js keeps the last pages hidden, and a form there has the same labels. */
+export function field(page: Page, label: string) {
+  return page.getByLabel(label, { exact: true }).filter({ visible: true });
 }
 
 /** Moves the focus with the keyboard, as a person would. */

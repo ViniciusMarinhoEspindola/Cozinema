@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { expectAccessible, openRecipe, signIn, startCooking } from "./helpers";
+import {
+  expectAccessible,
+  openRecipe,
+  signIn,
+  signInAsAdmin,
+  startCooking,
+} from "./helpers";
 
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`${colorScheme} theme`, () => {
@@ -41,6 +47,40 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
 
       await page.getByRole("button", { name: "Excluir minha conta" }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test("administration pages", async ({ page }) => {
+      await signInAsAdmin(page, `axe-pages-${colorScheme}`);
+      for (const [address, content] of [
+        ["/admin", "Pratos, as cenas"],
+        ["/admin/obras", "Nova obra"],
+        ["/admin/pratos?q=nada-com-este-nome", "Nada encontrado"],
+        ["/admin/obras/00000000-0000-0000-0000-000000000000", "Não encontrado"],
+      ] as const) {
+        await page.goto(address);
+        await expect(page.getByText(content).first()).toBeVisible();
+        await expectAccessible(page);
+      }
+    });
+
+    test("administration forms, with errors and dialogs", async ({ page }) => {
+      await signInAsAdmin(page, `axe-forms-${colorScheme}`);
+      await page.goto("/admin/ingredientes/novo");
+      await page.getByRole("button", { name: "Criar ingrediente" }).click();
+      await expect(page.getByText("Preencha o nome")).toBeVisible();
+      await expectAccessible(page);
+
+      await page.goto("/admin/pratos?q=onigiri");
+      await page.getByRole("link", { name: /onigiri/i }).click();
+      await page.locator("section details").first().click();
+      await page.getByText("Adicionar cena").click();
+      await page.getByLabel("Obra", { exact: true }).fill("a");
+      await expect(page.getByText(/encontrados?\.|Mostrando/)).toBeVisible();
+      await expectAccessible(page);
+
+      await page.getByRole("button", { name: "Apagar prato" }).click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await expectAccessible(page);
     });
