@@ -16,6 +16,7 @@ internal static class AuthEndpoints
         services.AddScoped<SignInHandler>();
         services.AddScoped<GetAccountHandler>();
         services.AddScoped<ExportAccountHandler>();
+        services.AddScoped<DeleteAccountHandler>();
     }
 
     public static void MapAuthEndpoints(this IEndpointRouteBuilder endpoints)

@@ -14,4 +14,7 @@ public interface IUserRepository
     void Add(User user);
 
     Task SaveAsync(CancellationToken cancellationToken);
+
+    /// <summary>Takes effect immediately, without <see cref="SaveAsync"/>.</summary>
+    Task DeleteAsync(Guid userId, CancellationToken cancellationToken);
 }

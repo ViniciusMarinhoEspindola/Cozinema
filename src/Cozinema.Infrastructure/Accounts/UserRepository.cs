@@ -22,4 +22,7 @@ internal sealed class UserRepository(CozinemaDbContext context) : IUserRepositor
     public void Add(User user) => context.Users.Add(user);
 
     public Task SaveAsync(CancellationToken cancellationToken) => context.SaveChangesAsync(cancellationToken);
+
+    public Task DeleteAsync(Guid userId, CancellationToken cancellationToken) =>
+        context.Users.Where(user => user.Id == userId).ExecuteDeleteAsync(cancellationToken);
 }
