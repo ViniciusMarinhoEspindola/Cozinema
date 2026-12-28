@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectAccessible, openRecipe, startCooking } from "./helpers";
+import { expectAccessible, openRecipe, signIn, startCooking } from "./helpers";
 
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`${colorScheme} theme`, () => {
@@ -12,6 +12,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       ["/busca?q=nada-com-este-nome", "Ver todos"],
       ["/obras/food-wars", "Food Wars!"],
       ["/pratos/nao-existe", "Não encontrado"],
+      ["/entrar?erro=falhou", "Não foi possível entrar"],
     ] as const) {
       test(address, async ({ page }) => {
         await page.goto(address);
@@ -30,6 +31,17 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("link", { name: "Inspirada no filme" }).click();
       await page.getByRole("button", { name: "Mais porções" }).click();
       await expect(page.getByRole("status")).toHaveText("2 porções");
+      await expectAccessible(page);
+    });
+
+    test("account and the confirmation to delete it", async ({ page }) => {
+      await signIn(page, `axe-${colorScheme}`);
+      await page.goto("/conta");
+      await expect(page.getByText("@example.com")).toBeVisible();
+      await expectAccessible(page);
+
+      await page.getByRole("button", { name: "Excluir minha conta" }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
       await expectAccessible(page);
     });
 

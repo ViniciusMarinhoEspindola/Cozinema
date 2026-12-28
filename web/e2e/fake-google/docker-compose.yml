@@ -1,0 +1,39 @@
+# Added to the main file only by scripts/browser-test.sh. The paths start at the root of the repository.
+
+services:
+  login:
+    # Only for its Node.js. Built by the "web" service.
+    image: cozinema-web
+    pull_policy: never
+    command: ["node", "/fake-google/server.mjs"]
+    environment:
+      PUBLIC_URL: http://localhost:${LOGIN_PORT:?}
+    volumes:
+      - ./web/e2e/fake-google:/fake-google:ro
+    ports:
+      - "127.0.0.1:${LOGIN_PORT}:9000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--output-document=/dev/null",
+          "http://127.0.0.1:9000/keys",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_interval: 1s
+      start_period: 10s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  api:
+    environment:
+      # Production refuses a login that is not Google.
+      ASPNETCORE_ENVIRONMENT: Development
+      Authentication__Google__Authority: http://login:9000
+      Authentication__Google__ClientId: browser-test
+      Authentication__Google__ClientSecret: browser-test
+      Administration__FirstAdministratorEmail: ""

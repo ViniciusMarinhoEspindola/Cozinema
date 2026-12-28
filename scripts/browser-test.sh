@@ -6,7 +6,8 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 export COMPOSE_PROJECT_NAME=cozinema-browser
-export WEB_PORT=3901 API_PORT=5981 DB_PORT=5933
+export WEB_PORT=3901 API_PORT=5981 DB_PORT=5933 LOGIN_PORT=3911
+export COMPOSE_PATH_SEPARATOR=: COMPOSE_FILE=docker-compose.yml:web/e2e/fake-google/docker-compose.yml
 export BASE_URL=http://localhost:$WEB_PORT
 
 cleanup() {
