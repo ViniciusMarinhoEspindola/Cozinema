@@ -1,5 +1,7 @@
+using Cozinema.Application.Accounts;
 using Cozinema.Application.Catalog;
 using Cozinema.Application.Search;
+using Cozinema.Infrastructure.Accounts;
 using Cozinema.Infrastructure.Catalog;
 using Cozinema.Infrastructure.Database;
 using Cozinema.Infrastructure.Search;
@@ -36,6 +38,8 @@ public static class DependencyInjection
 
         // In the database, so a new container keeps the sessions open. The name must never change.
         services.AddDataProtection().SetApplicationName("cozinema").PersistKeysToDbContext<CozinemaDbContext>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IAccountReader, AccountReader>();
         services.AddScoped<ICatalogReader, CatalogReader>();
         services.AddScoped<ISearchReader, SearchReader>();
         services.AddHealthChecks()

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Cozinema.Api.Accounts;
 using Cozinema.Api.Catalog;
 using Cozinema.Api.Health;
 using Cozinema.Api.Http;
@@ -14,7 +15,7 @@ internal static class ApiSetup
     {
         builder.Services.AddSingleton(SiteAddress.From(builder.Configuration));
         builder.Services.AddProblems();
-        builder.Services.AddLoginByDefault();
+        builder.Services.AddLoginByDefault(builder.Configuration);
         builder.Services.ConfigureHttpJsonOptions(options =>
         {
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
@@ -24,6 +25,7 @@ internal static class ApiSetup
         });
         builder.Services.AddApiDescription();
         builder.Services.AddInfrastructure(builder.Configuration);
+        builder.Services.AddAccounts(builder.Configuration);
         builder.Services.AddCatalog();
         builder.Services.AddSearch();
     }
@@ -44,6 +46,7 @@ internal static class ApiSetup
         }
 
         var api = app.MapGroup("/api/v1");
+        api.MapAuthEndpoints();
         api.MapCatalogEndpoints();
         api.MapSearchEndpoints();
 

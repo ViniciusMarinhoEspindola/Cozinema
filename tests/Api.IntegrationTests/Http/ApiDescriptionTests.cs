@@ -28,7 +28,13 @@ public sealed class ApiDescriptionTests(PostgresFixture postgres)
         var document = await api.CreateClient().GetFromJsonAsync<JsonElement>(Path, Cancellation);
 
         Assert.Equal(
-            ["/api/v1/dishes/{slug}", "/api/v1/recipes/{id}", "/api/v1/search", "/api/v1/titles/{slug}"],
+            [
+                "/api/v1/auth/login",
+                "/api/v1/dishes/{slug}",
+                "/api/v1/recipes/{id}",
+                "/api/v1/search",
+                "/api/v1/titles/{slug}",
+            ],
             document.GetProperty("paths").EnumerateObject().Select(path => path.Name).Order(StringComparer.Ordinal));
 
         var schemas = document.GetProperty("components").GetProperty("schemas");
