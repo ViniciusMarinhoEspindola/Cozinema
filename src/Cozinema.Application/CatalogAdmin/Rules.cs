@@ -10,12 +10,18 @@ internal static class Rules
     public static DomainError ToAnswer(this DomainError broken) => broken.Code switch
     {
         "episode.duplicate" => Errors.AlreadyExists,
-        "episode.title_not_series" => InvalidState(broken),
+        "episode.title_not_series" or "recipe.status.invalid" or "recipe.status.not_draft" =>
+            InvalidState(broken),
         "title.slug.locked" or "dish.slug.locked" or "title.type.has_episodes"
             or "appearance.starts_at_seconds.required" or "appearance.media_version.required" =>
             InvalidState(broken, FieldOf(broken)),
         _ => Invalid(FieldOf(broken), broken.Message),
     };
+
+    /// <param name="broken">Rule that a line of a list broke.</param>
+    /// <param name="line">Where the line is, such as "steps[2]".</param>
+    public static InvalidRequest ToAnswer(this DomainError broken, string line) =>
+        Invalid($"{line}.{FieldOf(broken)}", broken.Message);
 
     public static InvalidRequest Invalid(string field, string message) =>
         new(new Dictionary<string, string[]> { [field] = [message] });

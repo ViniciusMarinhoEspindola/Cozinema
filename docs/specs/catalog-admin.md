@@ -83,6 +83,10 @@ Todas em `/api/v1/admin`.
 - Listas têm paginação e busca por parte do nome, em `q`.
 - `PUT` substitui todos os campos. `PUT` e `DELETE` levam a versão em `?version=`.
 - `verify-timing` também leva a versão, e não tem corpo. Quem conferiu vem da sessão. Sem minuto ou sem versão da mídia, a resposta é 409 `invalid_state`.
+- `PUT` e `DELETE` do rascunho levam a versão dele, que é separada da versão da receita no ar.
+- O prato de uma receita é escolhido ao criar e não muda.
+- O erro em uma linha da receita diz qual é: `ingredients[2].quantity`.
+- A busca de receitas procura no nome da receita e no do prato.
 - Mudar um episódio devolve a obra inteira, e mudar uma cena devolve o prato inteiro, já com as versões novas.
 
 | Rota | Métodos |
@@ -94,7 +98,7 @@ Todas em `/api/v1/admin`.
 | `/dishes/{id}/appearances` | `POST` |
 | `/appearances/{id}` | `PUT`, `DELETE` |
 | `/appearances/{id}/verify-timing` | `POST` |
-| `/recipes` | `GET`, com filtro de rascunho aberto, e `POST` |
+| `/recipes` | `GET`, com filtro de rascunho aberto em `hasDraft`, e `POST` |
 | `/recipes/{id}` | `GET`, com o conteúdo no ar e o do rascunho |
 | `/recipes/{id}/draft` | `POST` abre, `PUT` salva, `DELETE` descarta |
 | `/recipes/{id}/publish` | `POST` |

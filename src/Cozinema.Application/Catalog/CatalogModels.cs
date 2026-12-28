@@ -66,7 +66,14 @@ public sealed record RecipeDetails(
 /// <param name="Contains">Known allergens, also present when the review is incomplete.</param>
 /// <param name="SubstitutesCovered">False while a substitute is free text: its allergens are not known.</param>
 public sealed record RecipeAllergens(
-    AllergenReviewStatus ReviewStatus, IReadOnlyList<Allergen> Contains, bool SubstitutesCovered);
+    AllergenReviewStatus ReviewStatus, IReadOnlyList<Allergen> Contains, bool SubstitutesCovered)
+{
+    public static RecipeAllergens From(IEnumerable<IngredientAllergens> ingredients)
+    {
+        var summary = AllergenSummary.From([.. ingredients]);
+        return new RecipeAllergens(summary.ReviewStatus, summary.Contains, SubstitutesCovered: false);
+    }
+}
 
 /// <param name="Name">Name in the catalog of ingredients.</param>
 /// <param name="Quantity">Null means "to taste".</param>

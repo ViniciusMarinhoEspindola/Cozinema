@@ -73,14 +73,16 @@ public sealed class Recipe
         Difficulty difficulty,
         bool containsAlcohol,
         DateTimeOffset editedAt,
-        string? description = null)
+        string? description = null,
+        IReadOnlyList<IngredientLine>? ingredients = null,
+        IReadOnlyList<StepLine>? steps = null)
     {
-        if (Check(name, servings, minutes, difficulty, description) is { } error)
+        if (Check(name, servings, minutes, difficulty, description, ingredients, steps) is { } error)
         {
             return error;
         }
 
-        return new Recipe(
+        var recipe = new Recipe(
             Guid.CreateVersion7(),
             dish.Id,
             name.Trim(),
@@ -90,6 +92,8 @@ public sealed class Recipe
             difficulty,
             containsAlcohol,
             editedAt.ToUniversalTime());
+        recipe.ReplaceLines(ingredients ?? [], steps ?? []);
+        return recipe;
     }
 
     /// <inheritdoc cref="IngredientLine.Create"/>
@@ -159,10 +163,7 @@ public sealed class Recipe
             return NotDraft();
         }
 
-        var error = Check(name, servings, minutes, difficulty, description)
-            ?? (ingredients.Count > MaxIngredients ? TooManyIngredients() : null)
-            ?? (steps.Count > MaxSteps ? TooManySteps() : null);
-        if (error is not null)
+        if (Check(name, servings, minutes, difficulty, description, ingredients, steps) is { } error)
         {
             return error;
         }
@@ -257,12 +258,20 @@ public sealed class Recipe
             : Move(RecipeStatus.Published, RecipeStatus.Archived);
 
     private static DomainError? Check(
-        string name, int servings, int minutes, Difficulty difficulty, string? description) =>
+        string name,
+        int servings,
+        int minutes,
+        Difficulty difficulty,
+        string? description,
+        IReadOnlyList<IngredientLine>? ingredients,
+        IReadOnlyList<StepLine>? steps) =>
         Text.CheckRequired(name, MaxNameLength, "recipe.name")
         ?? Text.CheckOptional(description, MaxDescriptionLength, "recipe.description")
         ?? (servings < 1 ? new DomainError("recipe.servings.invalid", "A recipe serves at least one.") : null)
         ?? (minutes < 1 ? new DomainError("recipe.minutes.invalid", "A recipe takes at least one minute.") : null)
-        ?? Text.CheckEnum(difficulty, "recipe.difficulty");
+        ?? Text.CheckEnum(difficulty, "recipe.difficulty")
+        ?? (ingredients?.Count > MaxIngredients ? TooManyIngredients() : null)
+        ?? (steps?.Count > MaxSteps ? TooManySteps() : null);
 
     private static DomainError NotDraft() => new("recipe.status.not_draft", "Only a draft can be changed.");
 
