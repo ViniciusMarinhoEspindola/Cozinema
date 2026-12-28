@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using Cozinema.Application.Accounts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -11,34 +13,53 @@ namespace Cozinema.Api.IntegrationTests.Http;
 
 public sealed class LoginByDefaultTests(PostgresFixture postgres)
 {
-    // A new public route is a decision: add it here only when anyone may call it.
-    private static readonly string[] PublicRoutes =
-    [
-        "/api/v1/auth/login",
-        "/api/v1/dishes/{slug}",
-        "/api/v1/recipes/{id:guid}",
-        "/api/v1/search",
-        "/api/v1/titles/{slug}",
-        "/health/live",
-        "/health/ready",
-        "{*path}",
-    ];
+    private const string Public = "public";
+    private const string Member = "any account";
+
+    // Every route is here. A new one is a decision about who may call it: use Public only when anyone may, and
+    // the name of the capability when a login is not enough.
+    private static readonly Dictionary<string, string> ExpectedAccess = new()
+    {
+        ["GET /api/v1/auth/login"] = Public,
+        ["POST /api/v1/auth/logout"] = Member,
+        ["GET /api/v1/dishes/{slug}"] = Public,
+        ["GET /api/v1/recipes/{id:guid}"] = Public,
+        ["GET /api/v1/search"] = Public,
+        ["GET /api/v1/titles/{slug}"] = Public,
+        ["* /health/live"] = Public,
+        ["* /health/ready"] = Public,
+        ["* {*path}"] = Public,
+    };
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Only_the_expected_routes_are_public()
+    public async Task Every_route_has_the_expected_access()
     {
         await using var api = new ApiFactory(postgres.ConnectionString);
 
-        var endpoints = api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>();
+        var access = RoutesOf(api).ToDictionary(route => route.Name, route => AccessOf(route.Endpoint));
 
         Assert.Equal(
-            PublicRoutes,
-            endpoints
-                .Where(endpoint => endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null)
-                .Select(endpoint => endpoint.RoutePattern.RawText!)
-                .Order(StringComparer.Ordinal));
+            ExpectedAccess.Select(route => $"{route.Key}: {route.Value}").Order(StringComparer.Ordinal),
+            access.Select(route => $"{route.Key}: {route.Value}").Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_visitor_is_refused_in_every_route_that_is_not_public()
+    {
+        await using var api = new ApiFactory(postgres.ConnectionString);
+        var client = api.CreateClient();
+        client.DefaultRequestHeaders.Add("Origin", ApiFactory.SiteUrl);
+
+        foreach (var (name, endpoint) in RoutesOf(api).Where(route => AccessOf(route.Endpoint) != Public))
+        {
+            var path = Regex.Replace(endpoint.RoutePattern.RawText!, @"\{[^}]*\}", Guid.Empty.ToString());
+            using var request = new HttpRequestMessage(new HttpMethod(name.Split(' ')[0]), path);
+            using var response = await client.SendAsync(request, Cancellation);
+
+            Assert.True(response.StatusCode == HttpStatusCode.Unauthorized, $"{name}: {response.StatusCode}");
+        }
     }
 
     [Fact]
@@ -77,4 +98,13 @@ public sealed class LoginByDefaultTests(PostgresFixture postgres)
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, method.StatusCode);
     }
+
+    private static IEnumerable<(string Name, RouteEndpoint Endpoint)> RoutesOf(ApiFactory api) =>
+        from endpoint in api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+        from method in endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods is { Count: > 0 } methods ? methods : ["*"]
+        select ($"{method} {endpoint.RoutePattern.RawText}", endpoint);
+
+    private static string AccessOf(RouteEndpoint endpoint) =>
+        endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null ? Public
+        : endpoint.Metadata.OfType<Capability>().Select(capability => capability.ToString()).SingleOrDefault() ?? Member;
 }
