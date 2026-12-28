@@ -9,7 +9,7 @@ internal static class Rules
 {
     public static DomainError ToAnswer(this DomainError broken) => broken.Code switch
     {
-        "episode.duplicate" => Errors.AlreadyExists,
+        "episode.duplicate" or "appearance.duplicate" => Errors.AlreadyExists,
         "episode.title_not_series" or "recipe.status.invalid" or "recipe.status.not_draft"
             or "recipe.revision.open" =>
             InvalidState(broken),

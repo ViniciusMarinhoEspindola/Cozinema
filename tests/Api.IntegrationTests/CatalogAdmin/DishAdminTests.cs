@@ -141,6 +141,8 @@ public sealed class DishAdminTests(AdminApi api) : IClassFixture<AdminApi>
             .ShouldBe(HttpStatusCode.OK);
 
         (await admin.PostAsync("/dishes", Dish("taken"))).ShouldFail(HttpStatusCode.Conflict, "already_exists");
+        (await admin.PostAsync($"/dishes/{seen.Id}/appearances", Scene(title.Id, scene: "First")))
+            .ShouldFail(HttpStatusCode.Conflict, "already_exists");
         (await admin.PutAsync($"/dishes/{seen.Id}", saved.Version, Dish("taken")))
             .ShouldFail(HttpStatusCode.Conflict, "already_exists");
         (await admin.PutAsync($"/dishes/{seen.Id}", seen.Version, Dish("conflict", "Second")))
@@ -204,7 +206,7 @@ public sealed class DishAdminTests(AdminApi api) : IClassFixture<AdminApi>
         (await admin.DeleteAsync(PathOf(only), VersionOf(only))).ShouldFail(HttpStatusCode.Conflict, "in_use");
         await AssertUnchangedAsync(admin, visible);
 
-        await AddSceneAsync(admin, visible.Id, Scene(title.Id));
+        await AddSceneAsync(admin, visible.Id, Scene(title.Id, scene: "Another."));
         (await admin.DeleteAsync(PathOf(only), VersionOf(only))).ShouldBe(HttpStatusCode.NoContent);
         only = hidden["appearances"][0];
         (await admin.DeleteAsync(PathOf(only), VersionOf(only))).ShouldBe(HttpStatusCode.NoContent);
@@ -218,7 +220,7 @@ public sealed class DishAdminTests(AdminApi api) : IClassFixture<AdminApi>
         for (var round = 0; round < 5; round++)
         {
             var added = await api.AddDishAsync($"race-{round}", title.Id);
-            var scenes = (await AddSceneAsync(ana, added.Id, Scene(title.Id)))["appearances"];
+            var scenes = (await AddSceneAsync(ana, added.Id, Scene(title.Id, scene: "Another.")))["appearances"];
 
             var answers = await Task.WhenAll(
                 ana.DeleteAsync(PathOf(scenes[0]), VersionOf(scenes[0])),

@@ -101,6 +101,13 @@ public sealed class Dish
             Text.Clean(scene),
             Text.Clean(mediaVersion),
             startsAtSeconds);
+
+        // Someone who did not get the answer sends it again.
+        if (_appearances.Any(added.HasSameContent))
+        {
+            return new DomainError("appearance.duplicate", "The dish already has the same scene.");
+        }
+
         _appearances.Add(added);
         return added;
     }
