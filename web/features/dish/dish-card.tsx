@@ -45,6 +45,7 @@ export function DishHighlight({
       <DishIllustration
         illustration={dish.illustration}
         className="max-h-80 w-full"
+        loadFirst
       />
       <span className="flex flex-col gap-1 px-5 pt-1 pb-5">
         <span className="font-semibold">{label}</span>

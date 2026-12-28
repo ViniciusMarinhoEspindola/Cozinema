@@ -5,9 +5,12 @@ import { getIllustration } from "./illustrations";
 export function DishIllustration({
   illustration,
   className,
+  loadFirst = false,
 }: {
   illustration: string;
   className?: string;
+  /** For the main image of a page: it does not wait for the layout and goes ahead of the other images. */
+  loadFirst?: boolean;
 }) {
   return (
     <Image
@@ -16,6 +19,8 @@ export function DishIllustration({
       width={320}
       height={230}
       unoptimized
+      loading={loadFirst ? "eager" : "lazy"}
+      fetchPriority={loadFirst ? "high" : undefined}
       className={className}
     />
   );

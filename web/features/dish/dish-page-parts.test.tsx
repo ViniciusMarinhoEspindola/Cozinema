@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
+import { DishCard, DishHighlight } from "./dish-card";
 import { RecipeList } from "./recipe-list";
 import { Scenes } from "./scenes";
 
@@ -16,6 +17,25 @@ const appearance = {
   scene: "O final da história.",
   mediaVersion: null,
 } as const;
+
+test("only the dish in evidence loads its image first", () => {
+  const dish = {
+    slug: "onigiri",
+    name: "Onigiri",
+    category: "Food",
+    illustration: "onigiri",
+  } as const;
+
+  const highlight = renderToStaticMarkup(
+    <DishHighlight dish={dish} label="Prato do dia" />,
+  );
+  expect(highlight).toContain('loading="eager"');
+  expect(highlight).toMatch(/<img[^>]*fetchPriority="high"/i);
+
+  const card = renderToStaticMarkup(<DishCard dish={dish} />);
+  expect(card).toContain('loading="lazy"');
+  expect(card).not.toMatch(/fetchPriority/i);
+});
 
 test("the scene starts closed, with a spoiler warning", () => {
   const html = renderToStaticMarkup(<Scenes appearances={[appearance]} />);
