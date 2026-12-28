@@ -82,7 +82,7 @@ A resposta nunca diz qual dependência falhou. O detalhe vai para o log.
 
 - **Rotas:** prefixo `/api/v1`. A saúde do serviço fica fora dele.
 - **Acesso:** login exigido por padrão, com 401 sem sessão. Cada rota pública é liberada de forma explícita, e um teste compara o acesso de cada rota com a lista esperada.
-- **Escrita:** só é aceita com `Origin` igual ao endereço do site. Caso contrário, 403.
+- **Escrita:** só é aceita com `Origin` igual ao endereço do site. Caso contrário, 403. Cada conta tem um limite de escritas por minuto, e o corpo tem tamanho máximo, conforme a [especificação](specs/accounts.md#limites).
 - **Erros:** `ProblemDetails` com `code` estável e `traceId`, sem mensagem de exceção nem dado interno.
 - **Entrada e saída:** um DTO por operação. Entidades não saem da API nem entram nela.
 - **Listas:** sempre paginadas, com limite de 50 itens por página.
@@ -143,7 +143,7 @@ A coluna "Situação" separa o que já é verificado do que passa a valer quando
 | A04 Falhas criptográficas | HTTPS e chaves de sessão cifradas | Antes da publicação |
 | A05 Injeção | Lint recusa `dangerouslySetInnerHTML` | Em vigor |
 | A05 Injeção | Consultas parametrizadas e teste com entrada maliciosa | Em vigor |
-| A06 Desenho inseguro | Limite de tamanho e de frequência na escrita | Com o primeiro endpoint de escrita |
+| A06 Desenho inseguro | Limite de tamanho e de frequência na escrita | Em vigor |
 | A07 Autenticação | Fluxo do [ADR 0005](adr/0005-google-login.md), testado com um Google falso, e proteção contra CSRF do [ADR 0009](adr/0009-browser-api-access.md) | Em vigor |
 | A08 Integridade | Mudanças na `main` só por pull request, com CI e CodeQL obrigatórios, inclusive para administrador | Em vigor |
 | A09 Registro e alertas | Login, falha de login e permissão negada vão para o log, só com o id da conta | Em vigor |

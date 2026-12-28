@@ -15,6 +15,7 @@ internal static class ApiSetup
     {
         builder.Services.AddSingleton(SiteAddress.From(builder.Configuration));
         builder.Services.AddProblems();
+        builder.AddWriteLimits();
         builder.Services.AddLoginByDefault(builder.Configuration, builder.Environment);
         builder.Services.ConfigureHttpJsonOptions(options =>
         {
@@ -37,6 +38,7 @@ internal static class ApiSetup
         app.UseMiddleware<PublicCacheMiddleware>();
         app.UseMiddleware<SameOriginWritesMiddleware>();
         app.UseAuthentication();
+        app.UseRateLimiter();
         app.UseAuthorization();
 
         app.MapHealthEndpoints();
