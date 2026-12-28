@@ -26,6 +26,13 @@ internal sealed class RecipeRepository(CozinemaDbContext context) : IRecipeRepos
             : null;
     }
 
+    public async Task<Result<RecipeInEdit>> FindAsync(Guid id, uint version, CancellationToken cancellationToken)
+    {
+        var found = await FindAsync(id, cancellationToken);
+        var recipe = context.Expect(found?.Recipe, version);
+        return recipe.IsSuccess ? found! : recipe.Error;
+    }
+
     public async Task<Result<RecipeInEdit>> FindDraftAsync(
         Guid id, uint version, CancellationToken cancellationToken)
     {

@@ -272,6 +272,145 @@ public sealed class RecipeAdminTests(AdminApi api) : IClassFixture<AdminApi>
     }
 
     [Fact]
+    public async Task Publishing_puts_the_draft_on_the_site_with_the_same_id()
+    {
+        var admin = await api.SignInAsync();
+        var (_, id) = await PublishedAsync(admin, "publish");
+        var saffron = await CreateIngredientAsync(admin, "publish saffron");
+        var changed = await SaveAsync(
+            admin, await OpenAsync(admin, id), Recipe("Better", [Line(saffron, 1)], [Step("Cut."), Step("Boil.")]));
+
+        var published = (await admin.PostAsync($"/recipes/{id}/publish", DraftVersionOf(changed)))
+            .ShouldBe(HttpStatusCode.OK);
+
+        Assert.Equal((id, "Published"), (published.Id, published["status"].GetString()));
+        Assert.Equal(JsonValueKind.Null, published["draft"].ValueKind);
+        AssertJson(ContentOf(changed).GetRawText(), published["published"]);
+        var live = await admin.GetPublicAsync($"/recipes/{id}");
+        Assert.Equal("Better", live.GetProperty("name").GetString());
+        Assert.Equal("publish saffron", Assert.Single(live.GetProperty("ingredients").EnumerateArray()).GetProperty("name").GetString());
+        Assert.Equal(["Cut.", "Boil."], live.GetProperty("steps").EnumerateArray().Select(step => step.GetProperty("text").GetString()));
+        Assert.Equal(1, (await admin.GetPublicAsync("/search?q=saffron")).GetProperty("total").GetInt32());
+        await using var context = api.CreateContext();
+        Assert.False(await context.Recipes.AnyAsync(recipe => recipe.RevisionOfId == id, Cancellation));
+    }
+
+    [Fact]
+    public async Task Publishing_a_new_recipe_puts_its_dish_on_the_site()
+    {
+        var admin = await api.SignInAsync();
+        var title = await CreateTitleAsync(admin, "first");
+        var dish = await api.AddDishAsync("first", title, published: false);
+        var salt = await CreateIngredientAsync(admin, "first salt");
+        var created = (await admin.PostAsync("/recipes", Recipe("First", [Line(salt)], [Step("Mix.")], dish.Id)))
+            .ShouldBe(HttpStatusCode.Created);
+        Assert.Equal(HttpStatusCode.NotFound, await admin.GetPublicStatusAsync("/dishes/first"));
+
+        (await admin.PostAsync($"/recipes/{created.Id}/publish", DraftVersionOf(created))).ShouldBe(HttpStatusCode.OK);
+
+        Assert.Equal(HttpStatusCode.OK, await admin.GetPublicStatusAsync("/dishes/first"));
+        Assert.Equal(HttpStatusCode.OK, await admin.GetPublicStatusAsync($"/recipes/{created.Id}"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task What_is_incomplete_or_not_what_was_seen_is_not_published(bool isNew)
+    {
+        var admin = await api.SignInAsync();
+        var slug = isNew ? "refuse-new" : "refuse-live";
+        var (dish, id) = await PublishedAsync(admin, slug);
+        var salt = await CreateIngredientAsync(admin, $"{slug} salt");
+        var draft = isNew
+            ? (await admin.PostAsync("/recipes", Recipe("New", dish: dish))).ShouldBe(HttpStatusCode.Created)
+            : await OpenAsync(admin, id);
+        var live = (await admin.GetPublicAsync($"/dishes/{slug}")).GetRawText();
+        var path = $"/recipes/{draft.Id}/publish";
+
+        var seen = await SaveAsync(admin, draft, Recipe("Changed", steps: [Step("Mix.")]));
+        (await admin.PostAsync(path, DraftVersionOf(seen))).ShouldFail(HttpStatusCode.Conflict, "invalid_state", "ingredients");
+        seen = await SaveAsync(admin, seen, Recipe("Changed", [Line(salt)]));
+        (await admin.PostAsync(path, DraftVersionOf(seen))).ShouldFail(HttpStatusCode.Conflict, "invalid_state", "steps");
+        seen = await SaveAsync(admin, seen, Recipe("Changed", [Line(salt)], [Step("Old.")]));
+        var last = await SaveAsync(admin, seen, Recipe("Changed", [Line(salt)], [Step("New.")]));
+        (await admin.PostAsync(path, DraftVersionOf(seen))).ShouldFail(HttpStatusCode.Conflict, "edit_conflict");
+        (await admin.SendAsync(HttpMethod.Post, path)).ShouldFail(HttpStatusCode.BadRequest, "invalid_request");
+
+        await AssertUnchangedAsync(admin, last);
+        Assert.Equal(live, (await admin.GetPublicAsync($"/dishes/{slug}")).GetRawText());
+    }
+
+    [Fact]
+    public async Task Publishing_twice_is_refused()
+    {
+        var admin = await api.SignInAsync();
+        var (_, id) = await PublishedAsync(admin, "twice");
+        var opened = await OpenAsync(admin, id);
+
+        var answers = await Task.WhenAll(
+            admin.PostAsync($"/recipes/{id}/publish", DraftVersionOf(opened)),
+            admin.PostAsync($"/recipes/{id}/publish", DraftVersionOf(opened)));
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], answers.Select(answer => answer.Status).Order());
+    }
+
+    [Fact]
+    public async Task Archiving_takes_the_recipe_out_of_the_site_for_good()
+    {
+        var admin = await api.SignInAsync();
+        var (_, id) = await PublishedAsync(admin, "archive");
+        var live = await admin.GetAsync($"/recipes/{id}");
+
+        var archived = (await admin.PostAsync($"/recipes/{id}/archive", live.Version)).ShouldBe(HttpStatusCode.OK);
+
+        Assert.Equal("Archived", archived["status"].GetString());
+        AssertJson(live["published"].GetRawText(), archived["published"]);
+        Assert.Equal(HttpStatusCode.NotFound, await admin.GetPublicStatusAsync($"/recipes/{id}"));
+        Assert.Equal(HttpStatusCode.NotFound, await admin.GetPublicStatusAsync("/dishes/archive"));
+        (await admin.SendAsync(HttpMethod.Post, $"/recipes/{id}/draft")).ShouldFail(HttpStatusCode.Conflict, "invalid_state");
+        (await admin.PostAsync($"/recipes/{id}/archive", archived.Version))
+            .ShouldFail(HttpStatusCode.Conflict, "invalid_state");
+        (await admin.PostAsync($"/recipes/{id}/publish", archived.Version))
+            .ShouldFail(HttpStatusCode.Conflict, "edit_conflict");
+    }
+
+    [Fact]
+    public async Task A_recipe_that_changed_has_a_draft_or_was_never_published_is_not_archived()
+    {
+        var admin = await api.SignInAsync();
+        var (dish, id) = await PublishedAsync(admin, "keep");
+        var seen = await admin.GetAsync($"/recipes/{id}");
+        var draft = (await admin.PostAsync("/recipes", Recipe("New", dish: dish))).ShouldBe(HttpStatusCode.Created);
+        (await admin.PostAsync($"/recipes/{draft.Id}/archive", draft.Version))
+            .ShouldFail(HttpStatusCode.Conflict, "invalid_state");
+
+        var opened = await OpenAsync(admin, id);
+        (await admin.PostAsync($"/recipes/{id}/archive", opened.Version))
+            .ShouldFail(HttpStatusCode.Conflict, "invalid_state");
+        (await admin.PostAsync($"/recipes/{id}/publish", DraftVersionOf(opened))).ShouldBe(HttpStatusCode.OK);
+        (await admin.PostAsync($"/recipes/{id}/archive", seen.Version)).ShouldFail(HttpStatusCode.Conflict, "edit_conflict");
+
+        Assert.Equal(HttpStatusCode.OK, await admin.GetPublicStatusAsync($"/recipes/{id}"));
+    }
+
+    [Fact]
+    public async Task Archiving_while_someone_starts_to_edit_never_leaves_both()
+    {
+        var (ana, bia) = (await api.SignInAsync(), await api.SignInAsync());
+        for (var round = 0; round < 5; round++)
+        {
+            var (_, id) = await PublishedAsync(ana, $"archive-race-{round}");
+            var seen = await ana.GetAsync($"/recipes/{id}");
+
+            var answers = await Task.WhenAll(
+                ana.PostAsync($"/recipes/{id}/archive", seen.Version),
+                bia.SendAsync(HttpMethod.Post, $"/recipes/{id}/draft"));
+
+            Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], answers.Select(answer => answer.Status).Order());
+        }
+    }
+
+    [Fact]
     public async Task An_ingredient_that_is_only_in_a_draft_is_not_deleted()
     {
         var admin = await api.SignInAsync();
@@ -324,6 +463,8 @@ public sealed class RecipeAdminTests(AdminApi api) : IClassFixture<AdminApi>
             await admin.SendAsync(HttpMethod.Post, $"{path}/draft"),
             await admin.PutAsync($"{path}/draft", 1, Recipe("Sample")),
             await admin.DeleteAsync($"{path}/draft", 1),
+            await admin.PostAsync($"{path}/publish", 1),
+            await admin.PostAsync($"{path}/archive", 1),
         })
         {
             answer.ShouldFail(HttpStatusCode.NotFound, "not_found");
@@ -369,19 +510,21 @@ public sealed class RecipeAdminTests(AdminApi api) : IClassFixture<AdminApi>
     /// <summary>A dish on the site with a recipe called "Sample".</summary>
     private async Task<(Guid Dish, Guid Recipe)> PublishedAsync(AdminClient admin, string slug)
     {
-        var title = (await admin.PostAsync("/titles", new
+        var dish = await api.AddDishAsync(slug, await CreateTitleAsync(admin, slug));
+        var recipe = (await admin.GetPublicAsync($"/dishes/{slug}")).GetProperty("recipes")[0];
+        return (dish.Id, recipe.GetProperty("id").GetGuid());
+    }
+
+    private static async Task<Guid> CreateTitleAsync(AdminClient admin, string dish) =>
+        (await admin.PostAsync("/titles", new
         {
-            slug = $"{slug}-title",
-            name = slug,
+            slug = $"{dish}-title",
+            name = dish,
             originalName = (string?)null,
             type = "Movie",
             isAnime = false,
             year = (int?)null,
-        })).ShouldBe(HttpStatusCode.Created);
-        var dish = await api.AddDishAsync(slug, title.Id);
-        var recipe = (await admin.GetPublicAsync($"/dishes/{slug}")).GetProperty("recipes")[0];
-        return (dish.Id, recipe.GetProperty("id").GetGuid());
-    }
+        })).ShouldBe(HttpStatusCode.Created).Id;
 
     private static async Task<Guid> CreateIngredientAsync(
         AdminClient admin, string name, bool reviewed = true, params string[] allergens) =>
