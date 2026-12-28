@@ -7,3 +7,5 @@ export {
 } from "./admin-page";
 export { ConfirmAction } from "./confirm-action";
 export { ItemList, parseListAddress } from "./item-list";
+export { Episodes } from "./titles/episodes";
+export { TitleForm } from "./titles/title-form";
