@@ -11,7 +11,7 @@ Pelo [ADR 0008](0008-web-rendering.md), só o servidor do site consulta a API. O
 
 - O site repassa `/api/*` para a API. Para o navegador, existe um só domínio, e a API não libera CORS.
 - O repasse é uma rota do site, em `app/api/`, que lê `API_URL` ao rodar. Ela só envia à API os cabeçalhos necessários, como cookie e origem.
-- O repasse recebe o corpo inteiro antes de enviá-lo e recusa com 413 o que passa do limite de tamanho da API. Se a API respondesse com o corpo pela metade, a conexão ficaria com conteúdo sem ler, e o navegador perderia a resposta.
+- O repasse recebe o corpo inteiro antes de enviá-lo e recusa com 413 o que passa do limite de tamanho da API. Se a API respondesse com o corpo pela metade, a conexão ficaria com conteúdo sem ler, e o navegador perderia a resposta. A leitura termina em 30 segundos ou em 4 MB, e então a conexão é fechada.
 - O navegador usa esse caminho para login, conta e escrita. A leitura das páginas continua no servidor do site, que repassa o cookie só nas páginas que exigem login. A exceção é a leitura que depende do que a pessoa está digitando em um formulário, como achar uma obra pelo nome.
 - Toda requisição que não seja `GET`, `HEAD` ou `OPTIONS` precisa ter `Origin` igual ao endereço público do site. Sem `Origin`, ou com outro, a API responde 403. Isso soma ao `SameSite=Lax` e vale para todas as rotas, sem marcação em cada uma.
 - `GET` nunca altera dados do catálogo nem da conta. O login é a exceção, protegido por `state`, `nonce` e PKCE.
