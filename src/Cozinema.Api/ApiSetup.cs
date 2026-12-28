@@ -15,7 +15,7 @@ internal static class ApiSetup
     {
         builder.Services.AddSingleton(SiteAddress.From(builder.Configuration));
         builder.Services.AddProblems();
-        builder.Services.AddLoginByDefault(builder.Configuration);
+        builder.Services.AddLoginByDefault(builder.Configuration, builder.Environment);
         builder.Services.ConfigureHttpJsonOptions(options =>
         {
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());

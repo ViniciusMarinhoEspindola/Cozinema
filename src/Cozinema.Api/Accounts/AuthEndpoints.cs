@@ -45,7 +45,8 @@ internal static class AuthEndpoints
     {
         if (await schemes.GetSchemeAsync(GoogleLogin.Scheme) is null)
         {
-            await Problems.Answer("service_unavailable", StatusCodes.Status503ServiceUnavailable).ExecuteAsync(context);
+            // A person opened this address, so the answer is a page and not a status.
+            context.Response.Redirect(GoogleLogin.UnavailablePath);
             return;
         }
 
