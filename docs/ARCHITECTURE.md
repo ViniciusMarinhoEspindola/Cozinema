@@ -87,7 +87,7 @@ A resposta nunca diz qual dependência falhou. O detalhe vai para o log.
 - **Entrada e saída:** um DTO por operação. Entidades não saem da API nem entram nela.
 - **Listas:** sempre paginadas, com limite de 50 itens por página.
 - **Cache:** leitura pública tem `ETag`, e o cliente confere antes de reusar. Todo o resto usa `no-store`.
-- **Edição simultânea:** a versão da linha é conferida, e o conflito devolve 409.
+- **Edição simultânea:** a versão da linha, que é o `xmin` do PostgreSQL, é conferida, e o conflito devolve 409. Regra que depende de mais de uma linha trava antes a linha da obra ou do prato.
 - **Dado de outra pessoa:** a resposta é 404, como se ele não existisse.
 
 ## Leitura e busca

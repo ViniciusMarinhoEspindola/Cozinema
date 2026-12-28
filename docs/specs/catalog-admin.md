@@ -78,7 +78,11 @@ stateDiagram-v2
 
 ## Rotas
 
-Todas em `/api/v1/admin`. Listas têm paginação e busca por nome.
+Todas em `/api/v1/admin`.
+
+- Listas têm paginação e busca por parte do nome, em `q`.
+- `PUT` substitui todos os campos. `PUT` e `DELETE` levam a versão em `?version=`.
+- Mudar um episódio devolve a obra inteira, e mudar uma cena devolve o prato inteiro, já com as versões novas.
 
 | Rota | Métodos |
 | --- | --- |
@@ -112,7 +116,7 @@ Além dos erros de [contas](accounts.md#como-falha):
 | Item mudou desde que foi aberto | 409 | `edit_conflict` |
 | Slug, episódio ou nome de ingrediente repetido | 409 | `already_exists` |
 | Item em uso | 409 | `in_use` |
-| Ação que o estado atual não permite | 409 | `invalid_state` |
+| Ação que o estado atual não permite | 409, com `errors` se a causa é um campo | `invalid_state` |
 
 ## Limites
 

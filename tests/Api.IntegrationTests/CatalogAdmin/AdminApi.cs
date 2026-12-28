@@ -106,6 +106,10 @@ public sealed class AdminClient(HttpClient browser)
     public Task<Answer> DeleteAsync(string path, uint version) =>
         SendAsync(HttpMethod.Delete, $"{path}?version={version}");
 
+    /// <summary>What everybody sees.</summary>
+    public async Task<JsonElement> GetPublicAsync(string path) =>
+        await browser.GetFromJsonAsync<JsonElement>($"/api/v1{path}", Cancellation);
+
     /// <param name="method">HTTP method.</param>
     /// <param name="path">What comes after "/admin".</param>
     /// <param name="body">JSON as it is when it is text. Otherwise, what becomes JSON.</param>

@@ -55,8 +55,8 @@ public sealed class DishTests
         var dish = Samples.Dish();
         var episode = Samples.Series("other").AddEpisode(1, 1).ShouldSucceed();
 
-        dish.AddAppearance(Samples.Series(), episode).ShouldFail("appearance.episode_from_another_title");
-        dish.AddAppearance(Samples.Movie(), episode).ShouldFail("appearance.episode_from_another_title");
+        dish.AddAppearance(Samples.Series(), episode).ShouldFail("appearance.episode_id.from_another_title");
+        dish.AddAppearance(Samples.Movie(), episode).ShouldFail("appearance.episode_id.from_another_title");
 
         Assert.Empty(dish.Appearances);
     }
@@ -87,7 +87,7 @@ public sealed class DishTests
     {
         var appearance = NewAppearance();
 
-        appearance.VerifyTiming(Now).ShouldFail("appearance.start.required");
+        appearance.VerifyTiming(Now).ShouldFail("appearance.starts_at_seconds.required");
         Assert.Equal(TimingStatus.Unverified, appearance.TimingStatus);
 
         appearance.SetStart(0).ShouldSucceed();
@@ -125,9 +125,93 @@ public sealed class DishTests
         appearance.SetStart(60).ShouldSucceed();
         appearance.VerifyTiming(Now).ShouldSucceed();
 
-        appearance.SetStart(-1).ShouldFail("appearance.start.invalid");
+        appearance.SetStart(-1).ShouldFail("appearance.starts_at_seconds.invalid");
 
         Assert.Equal((60, TimingStatus.Verified), (appearance.StartsAtSeconds, appearance.TimingStatus));
+    }
+
+    [Fact]
+    public void An_update_replaces_every_field_but_the_slug_of_a_visible_dish()
+    {
+        var dish = Samples.Dish();
+
+        Update("other", isVisible: true).ShouldFail("dish.slug.locked");
+        Assert.Equal("Sample dish", dish.Name);
+        Update("sample", isVisible: true).ShouldSucceed();
+        Update("other", isVisible: false).ShouldSucceed();
+
+        Assert.Equal(
+            ("other", "New", DishCategory.Drink, "glass", "word"),
+            (dish.Slug.Value, dish.Name, dish.Category, dish.Illustration.Value, dish.SearchTerms));
+
+        Result<Dish> Update(string slug, bool isVisible) =>
+            dish.Update(Samples.Slug(slug), " New ", DishCategory.Drink, Samples.Slug("glass"), " word ", isVisible);
+    }
+
+    [Fact]
+    public void An_invalid_update_changes_nothing()
+    {
+        var dish = Samples.Dish();
+
+        Update(" ").ShouldFail("dish.name.required");
+        Update("New", (DishCategory)99).ShouldFail("dish.category.invalid");
+        Update("New", searchTerms: new string('a', Dish.MaxSearchTermsLength + 1))
+            .ShouldFail("dish.search_terms.too_long");
+
+        Assert.Equal(("Sample dish", DishCategory.Food, null), (dish.Name, dish.Category, dish.SearchTerms));
+
+        Result<Dish> Update(string name, DishCategory category = DishCategory.Food, string? searchTerms = null) =>
+            dish.Update(dish.Slug, name, category, dish.Illustration, searchTerms, isVisible: false);
+    }
+
+    [Fact]
+    public void Only_a_change_of_video_or_time_undoes_the_verification()
+    {
+        var series = Samples.Series();
+        var first = series.AddEpisode(1, 1).ShouldSucceed();
+        var second = series.AddEpisode(1, 2).ShouldSucceed();
+        var other = Samples.Series("other");
+
+        Assert.Equal(TimingStatus.Verified, After(series, first, "New text", "Extended", 60));
+        Assert.Equal(TimingStatus.Unverified, After(series, first, "Scene", "Extended", 61));
+        Assert.Equal(TimingStatus.Unverified, After(series, first, "Scene", "Extended", null));
+        Assert.Equal(TimingStatus.Unverified, After(series, first, "Scene", "Blu-ray", 60));
+        Assert.Equal(TimingStatus.Unverified, After(series, second, "Scene", "Extended", 60));
+        Assert.Equal(TimingStatus.Unverified, After(series, null, "Scene", "Extended", 60));
+        Assert.Equal(TimingStatus.Unverified, After(other, null, "Scene", "Extended", 60));
+
+        TimingStatus After(Title title, Episode? episode, string scene, string mediaVersion, int? start)
+        {
+            var dish = Samples.Dish();
+            var appearance = dish.AddAppearance(series, first, "Scene", "Extended", 60).ShouldSucceed();
+            appearance.VerifyTiming(Now).ShouldSucceed();
+            appearance.Change(title, episode, scene, mediaVersion, start).ShouldSucceed();
+
+            Assert.Equal(
+                (title.Id, episode?.Id, scene, mediaVersion, start),
+                (appearance.TitleId, appearance.EpisodeId, appearance.Scene, appearance.MediaVersion, appearance.StartsAtSeconds));
+            Assert.Equal(appearance.TimingStatus == TimingStatus.Verified, appearance.VerifiedAt is not null);
+            return appearance.TimingStatus;
+        }
+    }
+
+    [Fact]
+    public void An_invalid_change_keeps_the_scene_as_it_was()
+    {
+        var dish = Samples.Dish();
+        var movie = Samples.Movie();
+        var episode = Samples.Series().AddEpisode(1, 1).ShouldSucceed();
+        var appearance = dish.AddAppearance(movie, scene: "Scene", startsAtSeconds: 60).ShouldSucceed();
+        appearance.VerifyTiming(Now).ShouldSucceed();
+
+        dish.AddAppearance(movie, startsAtSeconds: -1).ShouldFail("appearance.starts_at_seconds.invalid");
+        appearance.Change(movie, null, "New", null, -1)
+            .ShouldFail("appearance.starts_at_seconds.invalid");
+        appearance.Change(movie, episode, "New", null, 60)
+            .ShouldFail("appearance.episode_id.from_another_title");
+
+        Assert.Equal(("Scene", 60, TimingStatus.Verified), (appearance.Scene, appearance.StartsAtSeconds, appearance.TimingStatus));
+        Assert.Single(dish.Appearances);
     }
 
     private static Appearance NewAppearance() => Samples.Dish().AddAppearance(Samples.Movie()).ShouldSucceed();
