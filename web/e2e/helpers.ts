@@ -19,6 +19,21 @@ export async function expectStep(page: Page, step: number) {
   );
 }
 
+/** The page of web/e2e/fake-google. Use a different account in each test: they run at the same time. */
+export async function acceptAtGoogle(page: Page, account: string) {
+  await page.getByLabel("Account").fill(account);
+  await page.getByRole("button", { name: "Accept" }).click();
+}
+
+export async function signIn(page: Page, account: string) {
+  await page.goto("/entrar");
+  await page.getByRole("link", { name: "Continuar com o Google" }).click();
+  await acceptAtGoogle(page, account);
+  await expect(
+    page.getByRole("link", { name: "Conta", exact: true }),
+  ).toBeVisible();
+}
+
 /** Moves the focus with the keyboard, as a person would. */
 export async function tabTo(page: Page, target: Locator) {
   await expect(target).toBeVisible();
