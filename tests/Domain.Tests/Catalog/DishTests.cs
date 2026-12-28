@@ -47,6 +47,21 @@ public sealed class DishTests
     }
 
     [Fact]
+    public void The_same_scene_is_not_added_twice()
+    {
+        var dish = Samples.Dish();
+        var movie = Samples.Movie();
+        dish.AddAppearance(movie, null, "A scene.", "Blu-ray", 60).ShouldSucceed();
+
+        dish.AddAppearance(movie, null, " A scene. ", "Blu-ray", 60).ShouldFail("appearance.duplicate");
+        dish.AddAppearance(movie, null, "A scene.", "Blu-ray", 61).ShouldSucceed();
+        dish.AddAppearance(movie, null, "Another.", "Blu-ray", 60).ShouldSucceed();
+        dish.AddAppearance(Samples.Movie(), null, "A scene.", "Blu-ray", 60).ShouldSucceed();
+
+        Assert.Equal(4, dish.Appearances.Count);
+    }
+
+    [Fact]
     public void An_unconfirmed_episode_can_stay_empty() =>
         Assert.Null(Samples.Dish().AddAppearance(Samples.Series()).ShouldSucceed().EpisodeId);
 

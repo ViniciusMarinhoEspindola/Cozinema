@@ -106,6 +106,10 @@ public sealed class Appearance
         return this;
     }
 
+    internal bool HasSameContent(Appearance other) =>
+        (TitleId, EpisodeId, Scene, MediaVersion, StartsAtSeconds)
+        == (other.TitleId, other.EpisodeId, other.Scene, other.MediaVersion, other.StartsAtSeconds);
+
     internal static DomainError? Check(
         Title title, Episode? episode, string? scene, string? mediaVersion, int? startsAtSeconds) =>
         episode is not null && episode.TitleId != title.Id
