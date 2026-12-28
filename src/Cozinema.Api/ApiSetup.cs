@@ -12,6 +12,7 @@ internal static class ApiSetup
 {
     public static void AddApi(this WebApplicationBuilder builder)
     {
+        builder.Services.AddSingleton(SiteAddress.From(builder.Configuration));
         builder.Services.AddProblems();
         builder.Services.AddLoginByDefault();
         builder.Services.ConfigureHttpJsonOptions(options =>
@@ -32,6 +33,7 @@ internal static class ApiSetup
         app.UseExceptionHandler();
         app.UseStatusCodePages();
         app.UseMiddleware<PublicCacheMiddleware>();
+        app.UseMiddleware<SameOriginWritesMiddleware>();
         app.UseAuthentication();
         app.UseAuthorization();
 

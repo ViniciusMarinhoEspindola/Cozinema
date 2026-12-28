@@ -21,8 +21,8 @@ esac
 # The build skips the document when nothing changed since the last time, so it starts clean.
 rm -rf "$output" src/Cozinema.Api/obj/*.OpenApiFiles.cache
 
-# The API needs a connection string to start, but reading its endpoints does not open a connection.
-ConnectionStrings__Database="Host=unused;Username=unused" \
+# The API needs these settings to start, but reading its endpoints does not use them.
+ConnectionStrings__Database="Host=unused;Username=unused" Site__Url="http://unused" \
   dotnet build src/Cozinema.Api --configuration Release --verbosity quiet \
   -p:OpenApiGenerateDocumentsOnBuild=true -p:OpenApiDocumentsDirectory=obj/openapi
 
