@@ -91,6 +91,27 @@ public sealed class SessionTests(PostgresFixture postgres)
         Assert.False(response.Headers.Contains("Set-Cookie"));
     }
 
+    [Fact]
+    public async Task Without_an_answer_from_the_database_the_session_gives_no_access()
+    {
+        var database = await postgres.CreateMigratedDatabaseAsync(Cancellation);
+        await using var api = await LoginApi.StartAsync(database.ApiConnectionString);
+        var cookie = await CookieAsync(api);
+        await using var owner = NpgsqlDataSource.Create(database.OwnerConnectionString);
+        await using var connection = await owner.OpenConnectionAsync(Cancellation);
+        await using var transaction = await connection.BeginTransactionAsync(Cancellation);
+        await using var command = new NpgsqlCommand("LOCK TABLE users IN ACCESS EXCLUSIVE MODE", connection, transaction);
+        await command.ExecuteNonQueryAsync(Cancellation);
+
+        using var response = await SendAsync(api, LoginApi.PrivatePath, cookie).WaitAsync(TimeSpan.FromSeconds(15), Cancellation);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.DoesNotContain("private", await response.Content.ReadAsStringAsync(Cancellation), StringComparison.Ordinal);
+
+        // The account may still exist, so the person stays signed in when the database is back.
+        Assert.False(response.Headers.Contains("Set-Cookie"));
+    }
+
     private static async Task<string> CookieAsync(LoginApi api)
     {
         using var response = await api.LoginAsync(api.CreateBrowser());
