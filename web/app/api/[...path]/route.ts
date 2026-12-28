@@ -7,6 +7,11 @@ const TIMEOUT_MS = 30_000;
 /** The same limit as the API, in WriteLimits.cs. */
 const MAX_BODY_BYTES = 512 * 1024;
 
+const CLOSE = { Connection: "close" };
+
+/** Of a body that is too large, how much is read and thrown away. */
+const MAX_READ_BYTES = 4 * 1024 * 1024;
+
 /** The rest stays here: the API does not need it, and it could be mistaken for something this server says. */
 const REQUEST_HEADERS = [
   "accept",
@@ -26,23 +31,42 @@ const CONNECTION_HEADERS = [
 ];
 
 /**
- * Reads the body to its end, even when it is too large, and only then answers null. An answer sent before that
- * leaves the connection with unread content, and the browser loses this answer or the next one.
+ * Reads the body before the API answers: an answer sent before the end of it leaves the connection with unread
+ * content, and the browser loses this answer or the next one. That is worth it up to a point, and then the
+ * connection is closed instead.
  */
-async function readBody(body: ReadableStream<Uint8Array<ArrayBuffer>>) {
-  const chunks: Uint8Array<ArrayBuffer>[] = [];
+async function readBody(body: ReadableStream<Uint8Array>) {
+  const kept = new Uint8Array(MAX_BODY_BYTES);
   let size = 0;
+  let late = false;
   const reader = body.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return size > MAX_BODY_BYTES ? null : new Blob(chunks);
-    size += value.byteLength;
-    if (size > MAX_BODY_BYTES) chunks.length = 0;
-    else chunks.push(value);
+  const timer = setTimeout(() => {
+    late = true;
+    reader.cancel().catch(() => {});
+  }, TIMEOUT_MS);
+  try {
+    while (size <= MAX_READ_BYTES) {
+      const { done, value } = await reader.read();
+      if (late) return "late";
+      if (done) return size > MAX_BODY_BYTES ? "large" : kept.subarray(0, size);
+      if (size + value.byteLength <= MAX_BODY_BYTES) kept.set(value, size);
+      size += value.byteLength;
+    }
+    return "endless";
+  } catch (error) {
+    if (late) return "late";
+    throw error;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
-function problem(status: number, title: string, code: string) {
+function problem(
+  status: number,
+  title: string,
+  code: string,
+  headers?: Record<string, string>,
+) {
   return Response.json(
     { title, status, code },
     {
@@ -50,6 +74,7 @@ function problem(status: number, title: string, code: string) {
       headers: {
         "Cache-Control": "no-store",
         "Content-Type": "application/problem+json",
+        ...headers,
       },
     },
   );
@@ -74,7 +99,11 @@ async function forward(request: NextRequest): Promise<Response> {
 
   try {
     const body = request.body && (await readBody(request.body));
-    if (request.body && !body)
+    if (body === "late")
+      return problem(408, "Request Timeout", "request_timeout", CLOSE);
+    if (body === "endless")
+      return problem(413, "Payload Too Large", "payload_too_large", CLOSE);
+    if (body === "large")
       return problem(413, "Payload Too Large", "payload_too_large");
 
     const answer = await fetch(url, {

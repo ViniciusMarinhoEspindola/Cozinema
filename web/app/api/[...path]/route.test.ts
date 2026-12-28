@@ -11,6 +11,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -120,6 +121,34 @@ test("a larger body is read to its end and refused without the API", async () =>
   expect(answer.status).toBe(413);
   expect(await answer.json()).toMatchObject({ code: "payload_too_large" });
   expect(unread()).toBe(0);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test("a body without end stops being read, and the connection closes", async () => {
+  const { request, unread } = upload(50 * 1024 * 1024);
+
+  const answer = await POST(request);
+
+  expect(answer.status).toBe(413);
+  expect(answer.headers.get("connection")).toBe("close");
+  expect(unread()).toBeGreaterThan(45 * 1024 * 1024);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test("a body that never finishes is given up on", async () => {
+  vi.useFakeTimers();
+  const request = new NextRequest("http://localhost:3000/api/v1/items", {
+    method: "POST",
+    body: new ReadableStream(),
+    duplex: "half",
+  });
+
+  const answering = POST(request);
+  await vi.advanceTimersByTimeAsync(30_000);
+  const answer = await answering;
+
+  expect(answer.status).toBe(408);
+  expect(answer.headers.get("connection")).toBe("close");
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
