@@ -14,6 +14,7 @@ public sealed class LoginByDefaultTests(PostgresFixture postgres)
     // A new public route is a decision: add it here only when anyone may call it.
     private static readonly string[] PublicRoutes =
     [
+        "/api/v1/auth/login",
         "/api/v1/dishes/{slug}",
         "/api/v1/recipes/{id:guid}",
         "/api/v1/search",
