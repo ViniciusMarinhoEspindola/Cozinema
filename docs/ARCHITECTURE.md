@@ -20,7 +20,7 @@ flowchart LR
 | API | `src/` | Regras, permissões e acesso aos dados |
 | Banco | `docker-compose.yml` | Dados |
 
-O servidor do site consulta a API a cada pedido, no endereço da variável `API_URL`. O endereço público do site vem de `SITE_URL`, lida ao rodar, não no build. As páginas são montadas no servidor, conforme o [ADR 0008](adr/0008-web-rendering.md). Login e escrita saem do navegador para `/api`, no endereço do site, e o `proxy.ts` repassa para a API, conforme o [ADR 0009](adr/0009-browser-api-access.md).
+O servidor do site consulta a API a cada pedido, no endereço da variável `API_URL`. O endereço público do site vem de `SITE_URL`, lida ao rodar, não no build. As páginas são montadas no servidor, conforme o [ADR 0008](adr/0008-web-rendering.md). Login e escrita saem do navegador para `/api`, no endereço do site, e uma rota em `web/app/api/` repassa para a API, conforme o [ADR 0009](adr/0009-browser-api-access.md).
 
 ## Organização do site
 
