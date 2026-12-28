@@ -1,6 +1,6 @@
 # 0009: Navegador acessa a API pelo domínio do site
 
-- **Status:** aceita, ainda não implementada
+- **Status:** aceita
 - **Data:** 2026-12-27
 
 ## Contexto

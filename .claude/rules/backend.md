@@ -12,6 +12,8 @@ paths:
 - Falha esperada é um resultado. Exceção é para o inesperado.
 - `CancellationToken` em toda operação assíncrona. Se uma biblioteca puder ignorá-lo, imponha o limite, como em `DatabaseHealthCheck`.
 - Não crie interface para uma classe única. Ela se justifica em serviço externo ou quando já há duas implementações.
+- Rota que não é para qualquer conta usa `RequireCapability`. Nunca cite um papel na rota.
+- Toda rota entra na tabela de acesso de `LoginByDefaultTests`.
 - Rota pública exige `AllowAnonymous` explícito e um teste.
 - Mudou endpoint ou DTO: rode `./scripts/generate-api.sh`. Declare os erros possíveis com `ProducesProblems`.
 - Pacote novo: versão em `Directory.Packages.props` e arquivo de trava atualizado com `dotnet restore`.

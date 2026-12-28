@@ -49,6 +49,26 @@ cd web && pnpm dev
 
 O site procura a API em `http://localhost:5080`. Para usar outro endereço, defina `API_URL` em `web/.env.local`. O endereço público do site, usado em links compartilhados e no mapa do site, fica em `SITE_URL`.
 
+### Login
+
+Sem configuração, tudo funciona menos o login. Para ativá-lo, crie no [Google Cloud](https://console.cloud.google.com/auth/clients) um cliente OAuth do tipo "Aplicativo da Web", com o URI de redirecionamento `http://localhost:3000/api/v1/auth/callback`. Depois, com a API na máquina:
+
+```sh
+dotnet user-secrets set "Authentication:Google:ClientId" "..." --project src/Cozinema.Api
+dotnet user-secrets set "Authentication:Google:ClientSecret" "..." --project src/Cozinema.Api
+dotnet user-secrets set "Administration:FirstAdministratorEmail" "..." --project src/Cozinema.Api
+```
+
+No Docker, use as variáveis `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `FIRST_ADMINISTRATOR_EMAIL` no `.env`.
+
+O login começa em http://localhost:3000/api/v1/auth/login. O e-mail configurado vira administrador ao entrar, se ainda não houver nenhum. Depois, o papel de quem já entrou uma vez muda por comando:
+
+```sh
+dotnet run --project src/Cozinema.Api -- set-role ana@example.com Administrator
+```
+
+### Migrations
+
 Para criar uma migration depois de mudar o modelo:
 
 ```sh

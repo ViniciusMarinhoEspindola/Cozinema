@@ -8,7 +8,8 @@ Este documento descreve como o sistema é organizado hoje e as convenções que 
 flowchart LR
     navegador[Navegador] --> site[Site<br/>Next.js]
     site -->|lê| api
-    navegador -.->|somente no ambiente local| api
+    navegador -->|/api, pelo endereço do site| site
+    api -->|login| google[Google]
     api[API<br/>ASP.NET Core] -->|lê e grava dados| banco[(PostgreSQL)]
     migrate[migrate<br/>mesma imagem da API] -->|altera o esquema| banco
 ```
@@ -19,7 +20,7 @@ flowchart LR
 | API | `src/` | Regras, permissões e acesso aos dados |
 | Banco | `docker-compose.yml` | Dados |
 
-O servidor do site consulta a API a cada pedido, no endereço da variável `API_URL`. O endereço público do site vem de `SITE_URL`, lida ao rodar, não no build. O navegador não chama a API, conforme o [ADR 0008](adr/0008-web-rendering.md).
+O servidor do site consulta a API a cada pedido, no endereço da variável `API_URL`. O endereço público do site vem de `SITE_URL`, lida ao rodar, não no build. As páginas são montadas no servidor, conforme o [ADR 0008](adr/0008-web-rendering.md). Login e escrita saem do navegador para `/api`, no endereço do site, e o `proxy.ts` repassa para a API, conforme o [ADR 0009](adr/0009-browser-api-access.md).
 
 ## Organização do site
 
@@ -52,6 +53,22 @@ flowchart TD
 
 [`tests/Architecture.Tests`](../tests/Architecture.Tests) cobra essas regras no CI.
 
+## Contas e permissões
+
+O login usa a conta Google, e a sessão fica em um cookie que só guarda o id da conta. O papel é lido no banco a cada requisição que exige login. As regras estão na [especificação de contas](specs/accounts.md) e no [ADR 0010](adr/0010-roles-and-sessions.md).
+
+| A rota declara | Quem passa |
+| --- | --- |
+| Nada | Qualquer conta |
+| `AllowAnonymous` | Qualquer pessoa |
+| `RequireCapability` | Contas cujo papel tem aquela permissão, segundo `RoleCapabilities` |
+
+| Configuração da API | Para que serve |
+| --- | --- |
+| `Site:Url` | Endereço público do site. Obrigatória |
+| `Authentication:Google:ClientId` e `ClientSecret` | Credenciais do Google. Sem as duas, o login responde 503 e o resto funciona |
+| `Administration:FirstAdministratorEmail` | Conta promovida no login enquanto não há administrador |
+
 ## Saúde do serviço
 
 | Rota | Significado | Banco fora do ar |
@@ -64,7 +81,8 @@ A resposta nunca diz qual dependência falhou. O detalhe vai para o log.
 ## Convenções de API
 
 - **Rotas:** prefixo `/api/v1`. A saúde do serviço fica fora dele.
-- **Acesso:** login exigido por padrão, com 401 sem sessão. Cada rota pública é liberada de forma explícita, e um teste compara todas com a lista esperada.
+- **Acesso:** login exigido por padrão, com 401 sem sessão. Cada rota pública é liberada de forma explícita, e um teste compara o acesso de cada rota com a lista esperada.
+- **Escrita:** só é aceita com `Origin` igual ao endereço do site. Caso contrário, 403.
 - **Erros:** `ProblemDetails` com `code` estável e `traceId`, sem mensagem de exceção nem dado interno.
 - **Entrada e saída:** um DTO por operação. Entidades não saem da API nem entram nela.
 - **Listas:** sempre paginadas, com limite de 50 itens por página.
@@ -115,18 +133,20 @@ A coluna "Situação" separa o que já é verificado do que passa a valer quando
 
 | Risco (OWASP Top 10:2025) | Controle | Situação |
 | --- | --- | --- |
-| A01 Controle de acesso | Login por padrão, com a lista de rotas públicas testada. O que não é público devolve 404 | Em vigor |
-| A01 Controle de acesso | Cada caso de uso confere quem é o dono do dado | Com o login |
+| A01 Controle de acesso | Login por padrão, com o acesso de cada rota testado. O que não é público devolve 404 | Em vigor |
+| A01 Controle de acesso | Cada caso de uso confere quem é o dono do dado | Com o primeiro dado de usuário |
 | A02 Configuração insegura | Contêineres sem root e portas locais só em `127.0.0.1` | Em vigor |
 | A02 Configuração insegura | A API usa um usuário do banco sem permissão de alterar o esquema e não recebe a credencial do dono | Em vigor |
 | A02 Configuração insegura | CSP, HSTS e CORS restrito | Antes da publicação |
 | A03 Cadeia de suprimentos | Versões travadas, Actions fixadas por hash, imagens por digest, auditoria de pacotes e Dependabot | Em vigor |
-| A04 Falhas criptográficas | HTTPS e chaves de sessão protegidas | Antes da publicação |
+| A04 Falhas criptográficas | Chaves de sessão guardadas no banco, fora do contêiner | Em vigor |
+| A04 Falhas criptográficas | HTTPS e chaves de sessão cifradas | Antes da publicação |
 | A05 Injeção | Lint recusa `dangerouslySetInnerHTML` | Em vigor |
 | A05 Injeção | Consultas parametrizadas e teste com entrada maliciosa | Em vigor |
 | A06 Desenho inseguro | Limite de tamanho e de frequência na escrita | Com o primeiro endpoint de escrita |
-| A07 Autenticação | Fluxo do [ADR 0005](adr/0005-google-login.md), com proteção contra CSRF | Com o login |
+| A07 Autenticação | Fluxo do [ADR 0005](adr/0005-google-login.md), testado com um Google falso, e proteção contra CSRF do [ADR 0009](adr/0009-browser-api-access.md) | Em vigor |
 | A08 Integridade | Mudanças na `main` só por pull request, com CI e CodeQL obrigatórios, inclusive para administrador | Em vigor |
+| A09 Registro e alertas | Login, falha de login e permissão negada vão para o log, só com o id da conta | Em vigor |
 | A09 Registro e alertas | Log sem dado pessoal nem segredo | Em vigor como regra de revisão |
 | A10 Condições excepcionais | Tratamento central de erros, tempo limite e resposta segura com o banco fora do ar | Em vigor |
 

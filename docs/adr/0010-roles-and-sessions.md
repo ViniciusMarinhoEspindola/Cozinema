@@ -1,6 +1,6 @@
 # 0010: Papéis no banco e sessão conferida a cada requisição
 
-- **Status:** aceita, ainda não implementada
+- **Status:** aceita
 - **Data:** 2026-12-27
 
 ## Contexto
@@ -17,7 +17,7 @@ O [ADR 0005](0005-google-login.md) define o login e o cookie, mas não quem admi
 
 ### Sessão
 
-- O cookie guarda só o id da conta. A cada requisição com login, a API lê no banco se a conta existe e qual é o papel dela.
+- O cookie guarda só o id da conta. A cada requisição a uma rota que exige login, a API lê no banco se a conta existe e qual é o papel dela.
 - As chaves ficam no PostgreSQL, com `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore`.
 
 ## Consequências
