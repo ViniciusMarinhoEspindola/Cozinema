@@ -12,4 +12,10 @@ internal sealed class AccountReader(CozinemaDbContext context) : IAccountReader
             .Where(user => user.Id == userId)
             .Select(user => (Role?)user.Role)
             .SingleOrDefaultAsync(cancellationToken);
+
+    public Task<AccountDetails?> FindAccountAsync(Guid userId, CancellationToken cancellationToken) =>
+        context.Users.AsNoTracking()
+            .Where(user => user.Id == userId)
+            .Select(user => new AccountDetails(user.DisplayName, user.Email, user.Role))
+            .SingleOrDefaultAsync(cancellationToken);
 }
