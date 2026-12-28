@@ -79,6 +79,50 @@ test.each([204, 304])("%i has no body", async (status) => {
   expect([answer.status, answer.body]).toEqual([status, null]);
 });
 
+/** Counts what was read, in pieces of 64 KB. */
+function upload(bytes: number) {
+  let left = bytes;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const size = Math.min(left, 64 * 1024);
+      if (size === 0) return controller.close();
+      left -= size;
+      controller.enqueue(new Uint8Array(size));
+    },
+  });
+  const request = new NextRequest("http://localhost:3000/api/v1/items", {
+    method: "POST",
+    body,
+    duplex: "half",
+  });
+  return { request, unread: () => left };
+}
+
+test("a body of 512 KB is sent only after it arrived whole", async () => {
+  const { request, unread } = upload(512 * 1024);
+  let unreadWhenSent = -1;
+  fetchMock.mockImplementation(async () => {
+    unreadWhenSent = unread();
+    return Response.json({});
+  });
+
+  expect((await POST(request)).status).toBe(200);
+
+  expect(unreadWhenSent).toBe(0);
+  expect((await new Response(sent().init.body).blob()).size).toBe(512 * 1024);
+});
+
+test("a larger body is read to its end and refused without the API", async () => {
+  const { request, unread } = upload(512 * 1024 + 1);
+
+  const answer = await POST(request);
+
+  expect(answer.status).toBe(413);
+  expect(await answer.json()).toMatchObject({ code: "payload_too_large" });
+  expect(unread()).toBe(0);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
 test("without the API, answers 503 and does not show its address", async () => {
   fetchMock.mockRejectedValue(
     new TypeError("connect ECONNREFUSED backend.test:8080"),
