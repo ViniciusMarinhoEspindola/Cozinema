@@ -1,6 +1,7 @@
 using Cozinema.Api.Http;
 using Cozinema.Application.Accounts;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Cozinema.Api.Accounts;
 
@@ -23,6 +24,17 @@ internal static class AuthEndpoints
             .WithTags(Tag)
             .Produces(StatusCodes.Status302Found)
             .ProducesProblems();
+        endpoints.MapPost("/auth/logout", (Delegate)LogoutAsync)
+            .WithName("Logout")
+            .WithTags(Tag)
+            .ProducesProblems(StatusCodes.Status401Unauthorized, StatusCodes.Status403Forbidden);
+    }
+
+    /// <summary>Ends the session in this browser. The ones in other devices go on.</summary>
+    private static async Task<NoContent> LogoutAsync(HttpContext context)
+    {
+        await context.SignOutAsync();
+        return TypedResults.NoContent();
     }
 
     private static async Task LoginAsync(
