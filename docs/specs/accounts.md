@@ -1,6 +1,6 @@
 # Contas e sessão
 
-- **Status:** proposta
+- **Status:** aceita
 - **Relacionadas:** [administração do catálogo](catalog-admin.md), [ADR 0005](../adr/0005-google-login.md), [ADR 0009](../adr/0009-browser-api-access.md), [ADR 0010](../adr/0010-roles-and-sessions.md)
 
 ## O que faz
