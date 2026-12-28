@@ -37,7 +37,7 @@ expect "web" 200 "$(status "$web/")"
 expect "live" 200 "$(status "$api/health/live")"
 expect "ready" 200 "$(status "$api/health/ready")"
 
-expect "tables of the catalog" 8 "$(query "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename NOT LIKE '\_\_%';")"
+expect "tables" 10 "$(query "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename NOT LIKE '\_\_%';")"
 
 expect "dishes" 7 "$(query "SELECT count(*) FROM dishes;")"
 expect "public dish" 200 "$(status "$api/api/v1/dishes/onigiri")"
@@ -45,6 +45,7 @@ expect "search" 1 "$(curl --silent --max-time 10 "$api/api/v1/search?q=s%C3%A9ri
 expect "unknown dish" 404 "$(status "$api/api/v1/dishes/unknown")"
 
 expect "dish on the site" yes "$(shows "$web/pratos/onigiri" 'Escolha a receita')"
+expect "API through the site" 200 "$(status "$web/api/v1/dishes/onigiri")"
 expect "search on the site" yes "$(shows "$web/busca?q=lamen" 'href="/pratos/lamen-com-presunto"')"
 expect "recipes in the sitemap" 14 "$(count_lines "$web/sitemap.xml" "<loc>http://localhost:$WEB_PORT/receitas/")"
 expect "share image" 200 "$(status "$web/imagens/onigiri")"
