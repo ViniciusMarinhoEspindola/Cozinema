@@ -109,7 +109,22 @@ Todas em `/api/v1/admin`.
 
 - As telas ficam em `/admin` e usam `noindex`. Visitante é levado ao login, e membro vê que não tem acesso. Quem protege os dados é a API.
 - Funcionam no celular e só com teclado, com as mesmas exigências de [acessibilidade](public-site.md#acessibilidade) do site público.
-- O erro de cada campo aparece junto dele. Sair com mudanças não salvas pede confirmação.
+- O erro de cada campo aparece junto dele, e o foco vai para o primeiro. O site confere antes o que dá, como campo obrigatório e formato, mas quem decide é a API.
+- Seguir um link ou fechar a página com mudanças não salvas pede confirmação. No botão de voltar do navegador, o que foi digitado continua lá ao avançar de novo.
+- Se a API não responde, ou se a sessão terminou, o que foi digitado continua na tela.
+- O endereço é sugerido a partir do nome.
+- Obra é escolhida por busca, sem carregar a lista inteira.
+- O minuto é digitado como `62:30` ou `1:02:30`. A conferência fica na cena, pede confirmação e vale para o que está salvo, não para o que está sendo digitado.
+- `/conta` leva o administrador a `/admin`.
+
+| Endereço | Mostra |
+| --- | --- |
+| `/admin` | Início da administração |
+| `/admin/obras`, `/admin/ingredientes`, `/admin/pratos` | Lista com busca e paginação |
+| `/admin/obras/nova`, `/admin/ingredientes/novo`, `/admin/pratos/novo` | Criação |
+| `/admin/obras/{id}` | Obra e seus episódios |
+| `/admin/ingredientes/{id}` | Ingrediente e seus alérgenos |
+| `/admin/pratos/{id}` | Prato, suas cenas e a conferência do minuto |
 
 ## Como falha
 
