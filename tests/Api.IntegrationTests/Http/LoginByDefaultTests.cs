@@ -52,6 +52,7 @@ public sealed class LoginByDefaultTests(PostgresFixture postgres)
         ["POST /api/v1/admin/dishes/{id:guid}/appearances"] = ManageCatalog,
         ["PUT /api/v1/admin/appearances/{id:guid}"] = ManageCatalog,
         ["DELETE /api/v1/admin/appearances/{id:guid}"] = ManageCatalog,
+        ["POST /api/v1/admin/appearances/{id:guid}/verify-timing"] = ManageCatalog,
         ["* /health/live"] = Public,
         ["* /health/ready"] = Public,
         ["* {*path}"] = Public,

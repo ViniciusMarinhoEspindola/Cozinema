@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Cozinema.Api.Accounts;
 using Cozinema.Application.CatalogAdmin;
 using Cozinema.Application.CatalogAdmin.Dishes;
 using Cozinema.Application.Common;
@@ -18,6 +20,7 @@ internal static class DishAdminEndpoints
         services.AddScoped<AddAppearanceHandler>();
         services.AddScoped<UpdateAppearanceHandler>();
         services.AddScoped<DeleteAppearanceHandler>();
+        services.AddScoped<VerifyTimingHandler>();
     }
 
     public static void MapDishAdminEndpoints(this IEndpointRouteBuilder admin)
@@ -33,6 +36,8 @@ internal static class DishAdminEndpoints
             .DescribeWrite("UpdateAppearance", StatusCodes.Status404NotFound);
         admin.MapDelete("/appearances/{id:guid}", DeleteAppearanceAsync)
             .DescribeWrite("DeleteAppearance", StatusCodes.Status404NotFound);
+        admin.MapPost("/appearances/{id:guid}/verify-timing", VerifyTimingAsync)
+            .DescribeWrite("VerifyTiming", StatusCodes.Status404NotFound);
     }
 
     private static async Task<Results<Ok<PagedList<AdminDishItem>>, ProblemHttpResult>> ListAsync(
@@ -74,4 +79,13 @@ internal static class DishAdminEndpoints
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteAppearanceAsync(
         Guid id, uint version, DeleteAppearanceHandler handler, CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, version, cancellationToken)).ToNoContent();
+
+    /// <summary>Who verified comes from the session, and when, from the server.</summary>
+    private static async Task<Results<Ok<AdminDish>, ProblemHttpResult>> VerifyTimingAsync(
+        Guid id,
+        uint version,
+        ClaimsPrincipal user,
+        VerifyTimingHandler handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, version, Session.UserIdOf(user), cancellationToken)).ToOk();
 }
