@@ -15,6 +15,7 @@ internal static class AuthEndpoints
         services.AddSingleton(new FirstAdministrator(configuration["Administration:FirstAdministratorEmail"]));
         services.AddScoped<SignInHandler>();
         services.AddScoped<GetAccountHandler>();
+        services.AddScoped<ExportAccountHandler>();
     }
 
     public static void MapAuthEndpoints(this IEndpointRouteBuilder endpoints)

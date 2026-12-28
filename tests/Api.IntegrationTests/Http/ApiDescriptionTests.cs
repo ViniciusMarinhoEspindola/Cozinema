@@ -33,6 +33,7 @@ public sealed class ApiDescriptionTests(PostgresFixture postgres)
                 "/api/v1/auth/logout",
                 "/api/v1/dishes/{slug}",
                 "/api/v1/me",
+                "/api/v1/me/export",
                 "/api/v1/recipes/{id}",
                 "/api/v1/search",
                 "/api/v1/titles/{slug}",

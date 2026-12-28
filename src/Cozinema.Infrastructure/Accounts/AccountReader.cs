@@ -18,4 +18,11 @@ internal sealed class AccountReader(CozinemaDbContext context) : IAccountReader
             .Where(user => user.Id == userId)
             .Select(user => new AccountDetails(user.DisplayName, user.Email, user.Role))
             .SingleOrDefaultAsync(cancellationToken);
+
+    public Task<AccountExport?> ExportAsync(Guid userId, CancellationToken cancellationToken) =>
+        context.Users.AsNoTracking()
+            .Where(user => user.Id == userId)
+            .Select(user => new AccountExport(
+                user.Id, user.GoogleSubject, user.Email, user.DisplayName, user.Role, user.CreatedAt))
+            .SingleOrDefaultAsync(cancellationToken);
 }
