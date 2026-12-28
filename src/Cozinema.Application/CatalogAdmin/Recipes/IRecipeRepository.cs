@@ -9,6 +9,9 @@ public interface IRecipeRepository
     /// <summary>The recipe by its own id. The id of a revision finds nothing.</summary>
     Task<RecipeInEdit?> FindAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>The recipe, if it still has this version.</summary>
+    Task<Result<RecipeInEdit>> FindAsync(Guid id, uint version, CancellationToken cancellationToken);
+
     /// <summary>The recipe, if its draft still has this version.</summary>
     Task<Result<RecipeInEdit>> FindDraftAsync(Guid id, uint version, CancellationToken cancellationToken);
 

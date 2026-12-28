@@ -16,6 +16,8 @@ internal static class RecipeAdminEndpoints
         services.AddScoped<OpenDraftHandler>();
         services.AddScoped<SaveDraftHandler>();
         services.AddScoped<DiscardDraftHandler>();
+        services.AddScoped<PublishRecipeHandler>();
+        services.AddScoped<ArchiveRecipeHandler>();
     }
 
     public static void MapRecipeAdminEndpoints(this IEndpointRouteBuilder admin)
@@ -29,6 +31,10 @@ internal static class RecipeAdminEndpoints
             .DescribeWrite("SaveDraft", StatusCodes.Status404NotFound);
         admin.MapDelete("/recipes/{id:guid}/draft", DiscardDraftAsync)
             .DescribeWrite("DiscardDraft", StatusCodes.Status404NotFound);
+        admin.MapPost("/recipes/{id:guid}/publish", PublishAsync)
+            .DescribeWrite("PublishRecipe", StatusCodes.Status404NotFound);
+        admin.MapPost("/recipes/{id:guid}/archive", ArchiveAsync)
+            .DescribeWrite("ArchiveRecipe", StatusCodes.Status404NotFound);
     }
 
     private static async Task<Results<Ok<PagedList<AdminRecipeItem>>, ProblemHttpResult>> ListAsync(
@@ -59,4 +65,12 @@ internal static class RecipeAdminEndpoints
     private static async Task<Results<NoContent, ProblemHttpResult>> DiscardDraftAsync(
         Guid id, uint version, DiscardDraftHandler handler, CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, version, cancellationToken)).ToNoContent();
+
+    private static async Task<Results<Ok<AdminRecipe>, ProblemHttpResult>> PublishAsync(
+        Guid id, uint version, PublishRecipeHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, version, cancellationToken)).ToOk();
+
+    private static async Task<Results<Ok<AdminRecipe>, ProblemHttpResult>> ArchiveAsync(
+        Guid id, uint version, ArchiveRecipeHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, version, cancellationToken)).ToOk();
 }

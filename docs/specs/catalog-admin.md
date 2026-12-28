@@ -82,6 +82,7 @@ Todas em `/api/v1/admin`.
 
 - Listas têm paginação e busca por parte do nome, em `q`.
 - `PUT` substitui todos os campos. `PUT` e `DELETE` levam a versão em `?version=`.
+- `publish` e `archive` levam a versão em `?version=`, e não têm corpo. `publish` leva a do rascunho, e `archive`, a da receita.
 - `verify-timing` também leva a versão, e não tem corpo. Quem conferiu vem da sessão. Sem minuto ou sem versão da mídia, a resposta é 409 `invalid_state`.
 - `PUT` e `DELETE` do rascunho levam a versão dele, que é separada da versão da receita no ar.
 - O prato de uma receita é escolhido ao criar e não muda.

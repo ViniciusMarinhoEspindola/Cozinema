@@ -10,10 +10,12 @@ internal static class Rules
     public static DomainError ToAnswer(this DomainError broken) => broken.Code switch
     {
         "episode.duplicate" => Errors.AlreadyExists,
-        "episode.title_not_series" or "recipe.status.invalid" or "recipe.status.not_draft" =>
+        "episode.title_not_series" or "recipe.status.invalid" or "recipe.status.not_draft"
+            or "recipe.revision.open" =>
             InvalidState(broken),
         "title.slug.locked" or "dish.slug.locked" or "title.type.has_episodes"
-            or "appearance.starts_at_seconds.required" or "appearance.media_version.required" =>
+            or "appearance.starts_at_seconds.required" or "appearance.media_version.required"
+            or "recipe.ingredients.required" or "recipe.steps.required" =>
             InvalidState(broken, FieldOf(broken)),
         _ => Invalid(FieldOf(broken), broken.Message),
     };
