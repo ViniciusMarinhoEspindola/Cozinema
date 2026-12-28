@@ -133,7 +133,8 @@ public sealed class CatalogApi(PostgresFixture postgres) : IAsyncLifetime
         void AddRecipe(
             Dish dish, string name, RecipeStatus status, bool containsAlcohol, params Ingredient[] ingredients)
         {
-            var recipe = Value(Recipe.Create(dish, name, 2, 30, Difficulty.Easy, containsAlcohol, "Short text."));
+            var recipe = Value(Recipe.Create(
+                dish, name, 2, 30, Difficulty.Easy, containsAlcohol, DateTimeOffset.UtcNow, "Short text."));
             foreach (var ingredient in ingredients)
             {
                 // Only the flour has every field, so both cases are covered.

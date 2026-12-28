@@ -358,6 +358,10 @@ namespace Cozinema.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("dish_id");
 
+                    b.Property<DateTimeOffset>("EditedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("edited_at");
+
                     b.Property<int>("Minutes")
                         .HasColumnType("integer")
                         .HasColumnName("minutes");
@@ -368,6 +372,10 @@ namespace Cozinema.Infrastructure.Database.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
+                    b.Property<Guid?>("RevisionOfId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revision_of_id");
+
                     b.Property<int>("Servings")
                         .HasColumnType("integer")
                         .HasColumnName("servings");
@@ -377,11 +385,21 @@ namespace Cozinema.Infrastructure.Database.Migrations
                         .HasColumnType("text")
                         .HasColumnName("status");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_recipes");
 
                     b.HasIndex("DishId")
                         .HasDatabaseName("ix_recipes_dish_id");
+
+                    b.HasIndex("RevisionOfId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_recipes_revision_of_id");
 
                     b.ToTable("recipes", null, t =>
                         {
@@ -390,6 +408,8 @@ namespace Cozinema.Infrastructure.Database.Migrations
                             t.HasCheckConstraint("ck_recipes_minutes", "minutes > 0");
 
                             t.HasCheckConstraint("ck_recipes_name", "btrim(name) <> ''");
+
+                            t.HasCheckConstraint("ck_recipes_revision", "revision_of_id IS NULL OR status = 'Draft'");
 
                             t.HasCheckConstraint("ck_recipes_servings", "servings > 0");
 
@@ -438,7 +458,7 @@ namespace Cozinema.Infrastructure.Database.Migrations
 
                     b.ToTable("recipe_ingredients", null, t =>
                         {
-                            t.HasCheckConstraint("ck_recipe_ingredients_position", "position > 0");
+                            t.HasCheckConstraint("ck_recipe_ingredients_position", "position BETWEEN 1 AND 100");
 
                             t.HasCheckConstraint("ck_recipe_ingredients_quantity", "quantity > 0");
 
@@ -626,6 +646,12 @@ namespace Cozinema.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_recipes_dishes_dish_id");
+
+                    b.HasOne("Cozinema.Domain.Catalog.Recipe", null)
+                        .WithOne()
+                        .HasForeignKey("Cozinema.Domain.Catalog.Recipe", "RevisionOfId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_recipes_recipes_revision_of_id");
                 });
 
             modelBuilder.Entity("Cozinema.Domain.Catalog.RecipeIngredient", b =>

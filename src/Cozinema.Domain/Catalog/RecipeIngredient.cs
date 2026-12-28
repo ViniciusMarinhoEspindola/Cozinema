@@ -41,4 +41,13 @@ public sealed class RecipeIngredient
 
     /// <summary>Free text, so its allergens are not known.</summary>
     public string? Substitute { get; private set; }
+
+    internal void Set(IngredientLine line)
+    {
+        IngredientId = line.IngredientId;
+        Quantity = line.Quantity;
+        Unit = line.Unit;
+        Note = line.Note;
+        Substitute = line.Substitute;
+    }
 }

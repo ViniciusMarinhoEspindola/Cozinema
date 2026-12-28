@@ -136,6 +136,7 @@ public static partial class DatabaseSeeder
             seed.Minutes,
             seed.Difficulty,
             seed.ContainsAlcohol,
+            DateTimeOffset.UtcNow,
             seed.Description));
 
         foreach (var item in seed.Ingredients)

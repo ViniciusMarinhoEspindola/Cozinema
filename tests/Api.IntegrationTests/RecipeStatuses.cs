@@ -25,7 +25,7 @@ internal static class RecipeStatuses
 
         if (status == RecipeStatus.Archived)
         {
-            Assert.True(recipe.Archive().IsSuccess);
+            Assert.True(recipe.Archive(hasRevision: false).IsSuccess);
         }
 
         Assert.Equal(status, recipe.Status);
