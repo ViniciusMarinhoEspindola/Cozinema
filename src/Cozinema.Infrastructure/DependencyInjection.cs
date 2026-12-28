@@ -1,8 +1,11 @@
 using Cozinema.Application.Accounts;
 using Cozinema.Application.Catalog;
+using Cozinema.Application.CatalogAdmin;
+using Cozinema.Application.CatalogAdmin.Titles;
 using Cozinema.Application.Search;
 using Cozinema.Infrastructure.Accounts;
 using Cozinema.Infrastructure.Catalog;
+using Cozinema.Infrastructure.CatalogAdmin;
 using Cozinema.Infrastructure.Database;
 using Cozinema.Infrastructure.Search;
 using Microsoft.AspNetCore.DataProtection;
@@ -42,6 +45,8 @@ public static class DependencyInjection
         services.AddScoped<IAccountReader, AccountReader>();
         services.AddScoped<ICatalogReader, CatalogReader>();
         services.AddScoped<ISearchReader, SearchReader>();
+        services.AddScoped<ITitleRepository, TitleRepository>();
+        services.AddScoped<ITitleAdminReader, TitleAdminReader>();
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", tags: [ReadyTag], timeout: DatabaseCheckTimeout);
 

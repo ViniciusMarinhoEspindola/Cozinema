@@ -29,6 +29,10 @@ public sealed class TitleTests
         Title.Create(Samples.Slug(), " ", TitleType.Movie, isAnime: false).ShouldFail("title.name.required");
 
     [Fact]
+    public void Type_is_one_of_the_list() =>
+        Title.Create(Samples.Slug(), "Boreal", (TitleType)99, isAnime: false).ShouldFail("title.type.invalid");
+
+    [Fact]
     public void Names_have_a_limit()
     {
         var tooLong = new string('a', Title.MaxNameLength + 1);
@@ -70,11 +74,19 @@ public sealed class TitleTests
     }
 
     [Theory]
-    [InlineData(0, 1)]
-    [InlineData(1, 0)]
-    [InlineData(-1, 1)]
-    public void Season_and_number_are_positive(int season, int number) =>
-        Samples.Series().AddEpisode(season, number).ShouldFail("episode.number.invalid");
+    [InlineData(0, 1, "episode.season.invalid")]
+    [InlineData(-1, 1, "episode.season.invalid")]
+    [InlineData(1, 0, "episode.number.invalid")]
+    public void Season_and_number_are_positive(int season, int number, string error)
+    {
+        var series = Samples.Series();
+        var episode = series.AddEpisode(1, 1).ShouldSucceed();
+
+        series.AddEpisode(season, number).ShouldFail(error);
+        series.ChangeEpisode(episode, season, number).ShouldFail(error);
+
+        Assert.Equal((1, 1), (episode.Season, episode.Number));
+    }
 
     [Fact]
     public void An_episode_is_unique_in_the_title()
@@ -85,5 +97,75 @@ public sealed class TitleTests
         series.AddEpisode(5, 9).ShouldFail("episode.duplicate");
         series.AddEpisode(5, 10).ShouldSucceed();
         series.AddEpisode(6, 9).ShouldSucceed();
+    }
+
+    [Fact]
+    public void An_episode_changes_to_any_place_that_is_free()
+    {
+        var series = Samples.Series();
+        var episode = series.AddEpisode(5, 9).ShouldSucceed();
+        series.AddEpisode(5, 10).ShouldSucceed();
+
+        series.ChangeEpisode(episode, 5, 10).ShouldFail("episode.duplicate");
+        series.ChangeEpisode(episode, 5, 9).ShouldSucceed();
+        series.ChangeEpisode(episode, 5, 11).ShouldSucceed();
+
+        Assert.Equal((5, 11), (episode.Season, episode.Number));
+    }
+
+    [Fact]
+    public void An_update_replaces_every_field()
+    {
+        var title = Title.Create(
+            Samples.Slug("aurora"), "Aurora", TitleType.Series, isAnime: true, "Ōrora", 2001).ShouldSucceed();
+        var id = title.Id;
+
+        title.Update(Samples.Slug("boreal"), " Boreal ", TitleType.Movie, false, " ", null, isVisible: false)
+            .ShouldSucceed();
+
+        Assert.Equal(
+            (id, "boreal", "Boreal", TitleType.Movie, false, null, null),
+            (title.Id, title.Slug.Value, title.Name, title.Type, title.IsAnime, title.OriginalName, title.Year));
+    }
+
+    [Fact]
+    public void An_invalid_update_changes_nothing()
+    {
+        var title = Samples.Series("aurora");
+
+        Update("new", " ").ShouldFail("title.name.required");
+        Update("new", "a\0b").ShouldFail("title.name.invalid");
+        Update("new", "New", Title.MinYear - 1).ShouldFail("title.year.invalid");
+
+        Assert.Equal(("aurora", "Aurora"), (title.Slug.Value, title.Name));
+
+        Result<Title> Update(string slug, string name, int? year = null) =>
+            title.Update(Samples.Slug(slug), name, TitleType.Series, false, null, year, isVisible: false);
+    }
+
+    [Fact]
+    public void The_slug_is_locked_while_the_title_is_visible()
+    {
+        var title = Samples.Series("aurora");
+
+        Update("boreal").ShouldFail("title.slug.locked");
+        Update("aurora").ShouldSucceed();
+
+        Assert.Equal(("aurora", "New name"), (title.Slug.Value, title.Name));
+
+        Result<Title> Update(string slug) =>
+            title.Update(Samples.Slug(slug), "New name", TitleType.Series, false, null, null, isVisible: true);
+    }
+
+    [Fact]
+    public void A_series_with_episodes_does_not_become_a_movie()
+    {
+        var series = Samples.Series();
+        series.AddEpisode(1, 1).ShouldSucceed();
+
+        series.Update(series.Slug, "Aurora", TitleType.Movie, false, null, null, isVisible: false)
+            .ShouldFail("title.type.has_episodes");
+
+        Assert.Equal(TitleType.Series, series.Type);
     }
 }
