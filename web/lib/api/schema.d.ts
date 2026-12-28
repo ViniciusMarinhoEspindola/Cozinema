@@ -310,6 +310,7 @@ export interface components {
             role: components["schemas"]["Role"];
             /** Format: date-time */
             createdAt: string;
+            verifiedTimings: components["schemas"]["VerifiedTiming"][];
         };
         AdminAppearance: {
             /** Format: uuid */
@@ -616,6 +617,19 @@ export interface components {
         TitleType: "Movie" | "Series";
         /** @enum {unknown} */
         Unit: "Gram" | "Milliliter" | "Liter" | "Teaspoon" | "Tablespoon" | "Cup" | "Glass" | "Shot" | "Drop" | "Handful" | "Slice" | "Clove" | "Stalk" | "Sprig" | "Leaf" | "Sheet" | "Package" | "Can";
+        VerifiedTiming: {
+            dish: string;
+            title: string;
+            /** Format: int32 */
+            season: null | number;
+            /** Format: int32 */
+            episode: null | number;
+            mediaVersion: string;
+            /** Format: int32 */
+            startsAtSeconds: number;
+            /** Format: date-time */
+            verifiedAt: string;
+        };
     };
     responses: never;
     parameters: never;

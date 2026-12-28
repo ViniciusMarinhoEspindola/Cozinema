@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Cozinema.Domain;
+using Cozinema.Domain.Accounts;
 using Cozinema.Domain.Catalog;
 using Cozinema.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
@@ -90,7 +91,9 @@ public sealed class CatalogApi(PostgresFixture postgres) : IAsyncLifetime
 
         var pie = AddDish("pie", "Pie");
         Value(Value(pie.AddAppearance(aurora, episode, "The pie falls.", "Extended")).SetStart(60));
-        Value(pie.Appearances.Single().VerifyTiming(DateTimeOffset.UtcNow));
+        var verifier = Value(User.Create($"{Secret}-google", $"{Secret}@example.com", Secret, DateTimeOffset.UtcNow));
+        context.Users.Add(verifier);
+        Value(pie.Appearances.Single().VerifyTiming(verifier.Id, DateTimeOffset.UtcNow));
         Value(Value(pie.AddAppearance(boreal)).SetStart(90));
         AddRecipe(pie, "Classic", RecipeStatus.Published, containsAlcohol: true, flour, egg, water);
         foreach (var status in Enum.GetValues<RecipeStatus>().Where(status => status != RecipeStatus.Published))

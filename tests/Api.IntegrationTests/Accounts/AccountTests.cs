@@ -50,7 +50,7 @@ public sealed class AccountTests(PostgresFixture postgres)
             "SELECT array_agg(replace(column_name, '_', '')) FROM information_schema.columns WHERE table_name = 'users'",
             Cancellation))!;
         Assert.Equal(
-            columns.Order(StringComparer.Ordinal),
+            columns.Append("verifiedtimings").Order(StringComparer.Ordinal),
             export.EnumerateObject().Select(property => property.Name.ToLowerInvariant()).Order(StringComparer.Ordinal));
     }
 
@@ -72,6 +72,49 @@ public sealed class AccountTests(PostgresFixture postgres)
         await using var data = NpgsqlDataSource.Create(database.ApiConnectionString);
         Assert.Equal(
             "bia@example.com", await data.QueryScalarAsync("SELECT string_agg(email, ',') FROM users", Cancellation));
+    }
+
+    [Fact]
+    public async Task Verified_times_are_exported_and_remain_without_the_account()
+    {
+        var database = await postgres.CreateMigratedDatabaseAsync(Cancellation);
+        await using var api = await LoginApi.StartAsync(database.ApiConnectionString);
+        var (ana, bia) = await SignInTwoAsync(api);
+        await using var data = NpgsqlDataSource.Create(database.ApiConnectionString);
+        await data.ExecuteAsync(
+            """
+            INSERT INTO titles (id, slug, name, type, is_anime) VALUES (gen_random_uuid(), 'a', 'Aurora', 'Series', false);
+            INSERT INTO episodes (id, title_id, season, number) SELECT gen_random_uuid(), id, 5, 9 FROM titles;
+            INSERT INTO dishes (id, slug, name, category, illustration)
+                VALUES (gen_random_uuid(), 'a', 'Pie', 'Food', 'plate');
+            INSERT INTO appearances (id, dish_id, title_id, episode_id, media_version, starts_at_seconds,
+                timing_status, verified_at, verified_by)
+            SELECT gen_random_uuid(), dishes.id, titles.id, CASE google_subject WHEN 'google-ana' THEN episodes.id END,
+                google_subject, 60, 'Verified', '2026-01-02T03:04:05Z', users.id
+            FROM titles, episodes, dishes, users;
+            """,
+            Cancellation);
+
+        Assert.Equal(
+            """[{"dish":"Pie","title":"Aurora","season":5,"episode":9,"mediaVersion":"google-ana","startsAtSeconds":60,"verifiedAt":"2026-01-02T03:04:05+00:00"}]""",
+            await TimingsAsync(ana));
+
+        using var deleted = await ana.DeleteAsync(Account, Cancellation);
+
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Equal(
+            "google-ana:Verified:false google-bia:Verified:true",
+            await data.QueryScalarAsync(
+                """
+                SELECT string_agg(concat_ws(':', media_version, timing_status, (verified_by IS NOT NULL)::text), ' '
+                    ORDER BY media_version) FROM appearances
+                """,
+                Cancellation));
+        Assert.Contains("google-bia", await TimingsAsync(bia), StringComparison.Ordinal);
+
+        async Task<string> TimingsAsync(HttpClient browser) =>
+            (await browser.GetFromJsonAsync<JsonElement>($"{Account}/export", Cancellation))
+            .GetProperty("verifiedTimings").GetRawText();
     }
 
     [Fact]

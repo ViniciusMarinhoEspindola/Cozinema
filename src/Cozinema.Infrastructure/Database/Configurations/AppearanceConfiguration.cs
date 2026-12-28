@@ -1,3 +1,4 @@
+using Cozinema.Domain.Accounts;
 using Cozinema.Domain.Catalog;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -16,7 +17,7 @@ internal sealed class AppearanceConfiguration : IEntityTypeConfiguration<Appeara
                 "verified",
                 "CASE WHEN timing_status = 'Verified' "
                 + "THEN starts_at_seconds IS NOT NULL AND media_version IS NOT NULL AND verified_at IS NOT NULL "
-                + "ELSE verified_at IS NULL END");
+                + "ELSE verified_at IS NULL AND verified_by IS NULL END");
         });
 
         builder.Property(appearance => appearance.Id).ValueGeneratedNever();
@@ -28,6 +29,12 @@ internal sealed class AppearanceConfiguration : IEntityTypeConfiguration<Appeara
             .WithMany()
             .HasForeignKey(appearance => appearance.TitleId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // The verification is still true without the account.
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(appearance => appearance.VerifiedBy)
+            .OnDelete(DeleteBehavior.SetNull);
 
         // Both columns, so the episode always belongs to the same title.
         builder.HasOne<Episode>()

@@ -180,7 +180,7 @@ public sealed class LoginTests(PostgresFixture postgres)
         var browser = api.CreateBrowser();
         var authorization = await LoginApi.StartLoginAsync(browser);
         await using var owner = NpgsqlDataSource.Create(database.OwnerConnectionString);
-        await owner.ExecuteAsync("DROP TABLE users", Cancellation);
+        await owner.ExecuteAsync("DROP TABLE users CASCADE", Cancellation);
 
         using var response = await browser.GetAsync(api.Google.Accept(authorization).PathAndQuery, Cancellation);
 

@@ -43,6 +43,9 @@ public sealed class Appearance
 
     public DateTimeOffset? VerifiedAt { get; private set; }
 
+    /// <summary>Account of who verified the time. Never public, and null when the account was deleted.</summary>
+    public Guid? VerifiedBy { get; private set; }
+
     /// <summary>Changes the time. A previous verification does not cover the new value.</summary>
     public Result<TimingStatus> SetStart(int? seconds)
     {
@@ -56,7 +59,7 @@ public sealed class Appearance
         return TimingStatus;
     }
 
-    public Result<TimingStatus> VerifyTiming(DateTimeOffset verifiedAt)
+    public Result<TimingStatus> VerifyTiming(Guid verifiedBy, DateTimeOffset verifiedAt)
     {
         if (StartsAtSeconds is null)
         {
@@ -70,6 +73,7 @@ public sealed class Appearance
         }
 
         TimingStatus = TimingStatus.Verified;
+        VerifiedBy = verifiedBy;
 
         // The database only stores UTC.
         VerifiedAt = verifiedAt.ToUniversalTime();
@@ -119,5 +123,6 @@ public sealed class Appearance
     {
         TimingStatus = TimingStatus.Unverified;
         VerifiedAt = null;
+        VerifiedBy = null;
     }
 }

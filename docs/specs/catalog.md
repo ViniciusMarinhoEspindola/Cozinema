@@ -16,7 +16,7 @@ O prato da cena e a receita são separados: um prato existe uma vez e pode ter v
 | `Title` | slug, name, original_name, type, is_anime, year | Slug único. `type` é `Movie` ou `Series`. Anime é uma marca separada: uma obra pode ser filme e anime. Ano pode ficar vazio |
 | `Episode` | title_id, season, number | Só em série. Temporada e número positivos, combinação única por obra |
 | `Dish` | slug, name, category, illustration, search_terms | Slug único. `category` é `Food` ou `Drink`. `illustration` é uma chave interna. `search_terms` só serve à busca |
-| `Appearance` | dish_id, title_id, episode_id, scene, starts_at_seconds, media_version, timing_status, verified_at | Liga o prato à obra. O episódio é da mesma obra, e fica vazio em filme ou quando não foi confirmado |
+| `Appearance` | dish_id, title_id, episode_id, scene, starts_at_seconds, media_version, timing_status, verified_at, verified_by | Liga o prato à obra. O episódio é da mesma obra, e fica vazio em filme ou quando não foi confirmado |
 | `Recipe` | dish_id, name, description, servings, minutes, difficulty, contains_alcohol, status | Porções e minutos positivos. Só `Published` é pública |
 | `RecipeIngredient` | recipe_id, position, ingredient_id, quantity, unit, note, substitute | Quantidade positiva, com até 3 casas decimais, ou vazia ("a gosto"). Unidade só com quantidade, e vazia para o que se conta, como ovos. Substituto é texto livre |
 | `RecipeStep` | recipe_id, position, text, timer_seconds | De 1 a 30 passos. Timer positivo ou vazio |
@@ -39,7 +39,7 @@ Qualquer outra mudança é recusada. Ingredientes e passos só mudam em `Draft`.
 
 ### Minuto da cena
 
-`timing_status` é `Unverified` ou `Verified`. `Verified` exige minuto, versão da mídia e data de conferência, no Domain e no banco. Mudar o minuto, a versão, a obra ou o episódio desfaz a conferência. A API só devolve o minuto quando ele está `Verified`. Caso contrário, o campo não vem na resposta, mesmo que exista no banco.
+`timing_status` é `Unverified` ou `Verified`. `Verified` exige minuto, versão da mídia e data de conferência, no Domain e no banco. `verified_by` é a conta de quem conferiu: nunca é público, e fica vazio se ela for excluída. Mudar o minuto, a versão, a obra ou o episódio desfaz a conferência. A API só devolve o minuto quando ele está `Verified`. Caso contrário, o campo não vem na resposta, mesmo que exista no banco.
 
 ### Álcool
 
