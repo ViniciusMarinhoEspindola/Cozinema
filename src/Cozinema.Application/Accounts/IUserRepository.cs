@@ -6,6 +6,9 @@ public interface IUserRepository
 {
     Task<User?> FindByGoogleSubjectAsync(string googleSubject, CancellationToken cancellationToken);
 
+    /// <summary>Accounts with this email, in any letter case.</summary>
+    Task<IReadOnlyList<User>> FindByEmailAsync(string email, CancellationToken cancellationToken);
+
     Task<bool> AnyAdministratorAsync(CancellationToken cancellationToken);
 
     void Add(User user);
