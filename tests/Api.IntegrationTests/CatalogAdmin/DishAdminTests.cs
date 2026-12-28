@@ -143,6 +143,10 @@ public sealed class DishAdminTests(AdminApi api) : IClassFixture<AdminApi>
         (await admin.PostAsync("/dishes", Dish("taken"))).ShouldFail(HttpStatusCode.Conflict, "already_exists");
         (await admin.PostAsync($"/dishes/{seen.Id}/appearances", Scene(title.Id, scene: "First")))
             .ShouldFail(HttpStatusCode.Conflict, "already_exists");
+        saved = await AddSceneAsync(admin, seen.Id, Scene(title.Id, scene: "Other"));
+        var other = saved["appearances"].EnumerateArray().Single(item => item.GetProperty("scene").GetString() == "Other");
+        (await admin.PutAsync(PathOf(other), VersionOf(other), Scene(title.Id, scene: "First")))
+            .ShouldFail(HttpStatusCode.Conflict, "already_exists");
         (await admin.PutAsync($"/dishes/{seen.Id}", saved.Version, Dish("taken")))
             .ShouldFail(HttpStatusCode.Conflict, "already_exists");
         (await admin.PutAsync($"/dishes/{seen.Id}", seen.Version, Dish("conflict", "Second")))

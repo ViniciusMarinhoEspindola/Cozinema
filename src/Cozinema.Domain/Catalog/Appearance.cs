@@ -80,18 +80,9 @@ public sealed class Appearance
         return TimingStatus;
     }
 
-    /// <summary>
-    /// Replaces every field. The verification is about a time in a version of a video, so a new description does
-    /// not affect it, and any other change undoes it.
-    /// </summary>
-    public Result<Appearance> Change(
-        Title title, Episode? episode, string? scene, string? mediaVersion, int? startsAtSeconds)
+    /// <summary>Only for <see cref="Dish.ChangeAppearance"/>, which checks the values.</summary>
+    internal void Change(Title title, Episode? episode, string? scene, string? mediaVersion, int? startsAtSeconds)
     {
-        if (Check(title, episode, scene, mediaVersion, startsAtSeconds) is { } error)
-        {
-            return error;
-        }
-
         var version = Text.Clean(mediaVersion);
         if ((title.Id, episode?.Id, version, startsAtSeconds) != (TitleId, EpisodeId, MediaVersion, StartsAtSeconds))
         {
@@ -103,12 +94,11 @@ public sealed class Appearance
         Scene = Text.Clean(scene);
         MediaVersion = version;
         StartsAtSeconds = startsAtSeconds;
-        return this;
     }
 
-    internal bool HasSameContent(Appearance other) =>
+    internal bool Has(Title title, Episode? episode, string? scene, string? mediaVersion, int? startsAtSeconds) =>
         (TitleId, EpisodeId, Scene, MediaVersion, StartsAtSeconds)
-        == (other.TitleId, other.EpisodeId, other.Scene, other.MediaVersion, other.StartsAtSeconds);
+        == (title.Id, episode?.Id, Text.Clean(scene), Text.Clean(mediaVersion), startsAtSeconds);
 
     internal static DomainError? Check(
         Title title, Episode? episode, string? scene, string? mediaVersion, int? startsAtSeconds) =>

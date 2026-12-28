@@ -88,7 +88,7 @@ public sealed class Dish
         string? mediaVersion = null,
         int? startsAtSeconds = null)
     {
-        if (Appearance.Check(title, episode, scene, mediaVersion, startsAtSeconds) is { } error)
+        if (CheckAppearance(title, episode, scene, mediaVersion, startsAtSeconds) is { } error)
         {
             return error;
         }
@@ -101,16 +101,50 @@ public sealed class Dish
             Text.Clean(scene),
             Text.Clean(mediaVersion),
             startsAtSeconds);
-
-        // Someone who did not get the answer sends it again.
-        if (_appearances.Any(added.HasSameContent))
-        {
-            return new DomainError("appearance.duplicate", "The dish already has the same scene.");
-        }
-
         _appearances.Add(added);
         return added;
     }
+
+    /// <summary>
+    /// Replaces every field of a scene. The verification is about a time in a version of a video, so a new
+    /// description does not affect it, and any other change undoes it.
+    /// </summary>
+    /// <param name="appearance">One of the scenes of this dish.</param>
+    /// <param name="title">See <see cref="AddAppearance"/>, as for the others.</param>
+    /// <param name="episode">New episode.</param>
+    /// <param name="scene">New description.</param>
+    /// <param name="mediaVersion">New version of the video.</param>
+    /// <param name="startsAtSeconds">New time.</param>
+    public Result<Appearance> ChangeAppearance(
+        Appearance appearance,
+        Title title,
+        Episode? episode,
+        string? scene,
+        string? mediaVersion,
+        int? startsAtSeconds)
+    {
+        if (CheckAppearance(title, episode, scene, mediaVersion, startsAtSeconds, appearance) is { } error)
+        {
+            return error;
+        }
+
+        appearance.Change(title, episode, scene, mediaVersion, startsAtSeconds);
+        return appearance;
+    }
+
+    // Equal scenes come from someone who did not get the answer and sent it again.
+    private DomainError? CheckAppearance(
+        Title title,
+        Episode? episode,
+        string? scene,
+        string? mediaVersion,
+        int? startsAtSeconds,
+        Appearance? changed = null) =>
+        Appearance.Check(title, episode, scene, mediaVersion, startsAtSeconds)
+        ?? (_appearances.Exists(appearance =>
+                appearance != changed && appearance.Has(title, episode, scene, mediaVersion, startsAtSeconds))
+            ? new DomainError("appearance.duplicate", "The dish already has the same scene.")
+            : null);
 
     private static DomainError? Check(string name, DishCategory category, string? searchTerms) =>
         Text.CheckRequired(name, MaxNameLength, "dish.name")

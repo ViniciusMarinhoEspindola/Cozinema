@@ -20,8 +20,8 @@ public sealed class UpdateAppearanceHandler(IDishRepository dishes, SavedDish sa
         }
 
         var appearance = dish.Value.Appearances.Single(appearance => appearance.Id == id);
-        var changed = appearance.Change(
-            place.Value.Title, place.Value.Episode, input.Scene, input.MediaVersion, input.StartsAtSeconds);
+        var changed = dish.Value.ChangeAppearance(
+            appearance, place.Value.Title, place.Value.Episode, input.Scene, input.MediaVersion, input.StartsAtSeconds);
         return changed.IsSuccess
             ? await saved.SaveAsync(dish.Value.Id, cancellationToken)
             : changed.Error.ToAnswer();
