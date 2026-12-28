@@ -32,7 +32,7 @@ O servidor do site consulta a API a cada pedido, no endereço da variável `API_
 | `lib/api/` | Cliente e tipos da API |
 | `e2e/` | Testes no navegador |
 
-A descrição das páginas está na [especificação do site](specs/public-site.md).
+A descrição das páginas está na [especificação do site](specs/public-site.md) e na da [administração](specs/catalog-admin.md#no-site).
 
 ## Camadas da API
 
@@ -156,4 +156,4 @@ O `gitleaks` verifica segredos antes do commit e no histórico inteiro, no CI. O
 
 `scripts/check.sh` roda os mesmos checks na máquina local e no CI. `scripts/smoke-test.sh` sobe o ambiente completo e prova que os dados sobrevivem à troca dos contêineres e que a API não sobe quando uma migration falha.
 
-`scripts/browser-test.sh` também sobe o ambiente completo e usa o site em um navegador com tamanho de celular: busca, modo cozinhar, login, conta, teclado, uso sem JavaScript e acessibilidade com o axe, nos dois temas. Som, vibração e tela acesa são conferidos à mão, em um [celular Android](../README.md#em-um-celular-android). O login usa um Google falso, em `web/e2e/fake-google/`, que a API só aceita em desenvolvimento.
+`scripts/browser-test.sh` também sobe o ambiente completo e usa o site em um navegador com tamanho de celular: busca, modo cozinhar, login, conta, administração, teclado, uso sem JavaScript e acessibilidade com o axe, nos dois temas. Som, vibração e tela acesa são conferidos à mão, em um [celular Android](../README.md#em-um-celular-android). O login usa um Google falso, em `web/e2e/fake-google/`, que a API só aceita em desenvolvimento.
