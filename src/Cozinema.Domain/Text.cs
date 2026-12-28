@@ -1,4 +1,4 @@
-namespace Cozinema.Domain.Catalog;
+namespace Cozinema.Domain;
 
 internal static class Text
 {
