@@ -11,7 +11,9 @@ internal static class Rules
     {
         "episode.duplicate" => Errors.AlreadyExists,
         "episode.title_not_series" => InvalidState(broken),
-        "title.slug.locked" or "dish.slug.locked" or "title.type.has_episodes" => InvalidState(broken, FieldOf(broken)),
+        "title.slug.locked" or "dish.slug.locked" or "title.type.has_episodes"
+            or "appearance.starts_at_seconds.required" or "appearance.media_version.required" =>
+            InvalidState(broken, FieldOf(broken)),
         _ => Invalid(FieldOf(broken), broken.Message),
     };
 

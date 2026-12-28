@@ -82,6 +82,7 @@ Todas em `/api/v1/admin`.
 
 - Listas têm paginação e busca por parte do nome, em `q`.
 - `PUT` substitui todos os campos. `PUT` e `DELETE` levam a versão em `?version=`.
+- `verify-timing` também leva a versão, e não tem corpo. Quem conferiu vem da sessão. Sem minuto ou sem versão da mídia, a resposta é 409 `invalid_state`.
 - Mudar um episódio devolve a obra inteira, e mudar uma cena devolve o prato inteiro, já com as versões novas.
 
 | Rota | Métodos |

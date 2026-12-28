@@ -230,22 +230,29 @@ public sealed class DishAdminTests(AdminApi api) : IClassFixture<AdminApi>
     }
 
     [Fact]
-    public async Task A_verified_time_leaves_the_site_when_it_changes()
+    public async Task A_time_is_on_the_site_only_from_its_verification_until_it_changes()
     {
         var admin = await api.SignInAsync();
         var title = await CreateTitleAsync(admin, "timing-title");
         var id = (await api.AddDishAsync("timing", title.Id)).Id;
-        await using (var context = api.CreateContext())
-        {
-            var scene = await context.Set<Appearance>().SingleAsync(scene => scene.DishId == id, Cancellation);
-            var used = await context.Titles.SingleAsync(used => used.Id == title.Id, Cancellation);
-            Assert.True(scene.Change(used, null, null, "Blu-ray", 60).IsSuccess);
-            var verifier = await context.Users.Select(user => user.Id).FirstAsync(Cancellation);
-            Assert.True(scene.VerifyTiming(verifier, DateTimeOffset.UtcNow).IsSuccess);
-            await context.SaveChangesAsync(Cancellation);
-        }
+        var unverified = (await admin.GetAsync($"/dishes/{id}"))["appearances"][0];
+        var filled = (await admin.PutAsync(
+            PathOf(unverified), VersionOf(unverified), Scene(title.Id, mediaVersion: "Blu-ray", startsAtSeconds: 60)))
+            .ShouldBe(HttpStatusCode.OK)["appearances"][0];
+        Assert.False((await PublicSceneAsync()).TryGetProperty("startsAtSeconds", out _));
 
-        var verified = (await admin.GetAsync($"/dishes/{id}"))["appearances"][0];
+        var verified = (await VerifyAsync(admin, filled)).ShouldBe(HttpStatusCode.OK)["appearances"][0];
+        Assert.Equal("Verified", verified.GetProperty("timingStatus").GetString());
+        Assert.InRange(
+            verified.GetProperty("verifiedAt").GetDateTimeOffset(),
+            DateTimeOffset.UtcNow.AddMinutes(-1),
+            DateTimeOffset.UtcNow.AddMinutes(1));
+        Assert.Equal(60, (await PublicSceneAsync()).GetProperty("startsAtSeconds").GetInt32());
+        var me = await admin.GetPublicAsync("/me/export");
+        Assert.Equal(
+            60, Assert.Single(me.GetProperty("verifiedTimings").EnumerateArray()).GetProperty("startsAtSeconds").GetInt32());
+        Assert.DoesNotContain("verified", (await PublicSceneAsync()).GetRawText(), StringComparison.OrdinalIgnoreCase);
+
         var described = (await admin.PutAsync(
             PathOf(verified), VersionOf(verified), Scene(title.Id, scene: "New text", mediaVersion: "Blu-ray", startsAtSeconds: 60)))
             .ShouldBe(HttpStatusCode.OK)["appearances"][0];
@@ -263,6 +270,29 @@ public sealed class DishAdminTests(AdminApi api) : IClassFixture<AdminApi>
     }
 
     [Fact]
+    public async Task A_time_that_is_incomplete_or_not_the_one_seen_is_not_verified()
+    {
+        var admin = await api.SignInAsync();
+        var title = await CreateTitleAsync(admin, "verify-title");
+        var dish = await CreateDishAsync(admin, "verify");
+        await AddSceneAsync(admin, dish.Id, Scene(title.Id, mediaVersion: "Blu-ray"));
+        await AddSceneAsync(admin, dish.Id, Scene(title.Id, startsAtSeconds: 60));
+        dish = await AddSceneAsync(admin, dish.Id, Scene(title.Id, mediaVersion: "Blu-ray", startsAtSeconds: 60));
+        var scenes = dish["appearances"];
+
+        (await VerifyAsync(admin, scenes[0])).ShouldFail(HttpStatusCode.Conflict, "invalid_state", "startsAtSeconds");
+        (await VerifyAsync(admin, scenes[1])).ShouldFail(HttpStatusCode.Conflict, "invalid_state", "mediaVersion");
+        (await admin.SendAsync(HttpMethod.Post, $"{PathOf(scenes[2])}/verify-timing"))
+            .ShouldFail(HttpStatusCode.BadRequest, "invalid_request");
+
+        var changed = (await admin.PutAsync(
+            PathOf(scenes[2]), VersionOf(scenes[2]), Scene(title.Id, mediaVersion: "Blu-ray", startsAtSeconds: 61)))
+            .ShouldBe(HttpStatusCode.OK);
+        (await VerifyAsync(admin, scenes[2])).ShouldFail(HttpStatusCode.Conflict, "edit_conflict");
+        await AssertUnchangedAsync(admin, changed);
+    }
+
+    [Fact]
     public async Task What_does_not_exist_is_not_found()
     {
         var admin = await api.SignInAsync();
@@ -276,6 +306,7 @@ public sealed class DishAdminTests(AdminApi api) : IClassFixture<AdminApi>
             await admin.PostAsync($"/dishes/{id}/appearances", Scene(id)),
             await admin.PutAsync($"/appearances/{id}", 1, Scene(id)),
             await admin.DeleteAsync($"/appearances/{id}", 1),
+            await admin.SendAsync(HttpMethod.Post, $"/appearances/{id}/verify-timing?version=1"),
         })
         {
             answer.ShouldFail(HttpStatusCode.NotFound, "not_found");
@@ -319,6 +350,9 @@ public sealed class DishAdminTests(AdminApi api) : IClassFixture<AdminApi>
 
     private static async Task<Answer> AddSceneAsync(AdminClient admin, Guid dishId, object scene) =>
         (await admin.PostAsync($"/dishes/{dishId}/appearances", scene)).ShouldBe(HttpStatusCode.Created);
+
+    private static Task<Answer> VerifyAsync(AdminClient admin, JsonElement scene) =>
+        admin.SendAsync(HttpMethod.Post, $"{PathOf(scene)}/verify-timing?version={VersionOf(scene)}");
 
     private static async Task AssertUnchangedAsync(AdminClient admin, Answer dish) =>
         Assert.Equal(dish.Body.GetRawText(), (await admin.GetAsync($"/dishes/{dish.Id}")).Body.GetRawText());
