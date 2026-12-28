@@ -3,6 +3,7 @@ using Cozinema.Application.Search;
 using Cozinema.Infrastructure.Catalog;
 using Cozinema.Infrastructure.Database;
 using Cozinema.Infrastructure.Search;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,6 +33,9 @@ public static class DependencyInjection
         services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
         services.AddDbContext<CozinemaDbContext>((provider, options) =>
             options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
+
+        // In the database, so a new container keeps the sessions open. The name must never change.
+        services.AddDataProtection().SetApplicationName("cozinema").PersistKeysToDbContext<CozinemaDbContext>();
         services.AddScoped<ICatalogReader, CatalogReader>();
         services.AddScoped<ISearchReader, SearchReader>();
         services.AddHealthChecks()

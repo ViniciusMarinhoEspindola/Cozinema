@@ -1,9 +1,12 @@
+using Cozinema.Domain.Accounts;
 using Cozinema.Domain.Catalog;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cozinema.Infrastructure.Database;
 
-internal sealed class CozinemaDbContext(DbContextOptions<CozinemaDbContext> options) : DbContext(options)
+internal sealed class CozinemaDbContext(DbContextOptions<CozinemaDbContext> options)
+    : DbContext(options), IDataProtectionKeyContext
 {
     public DbSet<Title> Titles => Set<Title>();
 
@@ -12,6 +15,11 @@ internal sealed class CozinemaDbContext(DbContextOptions<CozinemaDbContext> opti
     public DbSet<Ingredient> Ingredients => Set<Ingredient>();
 
     public DbSet<Recipe> Recipes => Set<Recipe>();
+
+    public DbSet<User> Users => Set<User>();
+
+    /// <summary>Keys that protect the session cookie.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
