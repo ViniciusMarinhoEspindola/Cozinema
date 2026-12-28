@@ -1,0 +1,156 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { readNow } from "@/lib/api/browser";
+import type { PagedList } from "@/lib/api/client";
+import { useEditForm } from "./edit-form";
+import { Field } from "./fields";
+
+type Item = { id: string; name: string };
+
+/** Finds an item by its name, in a list that is too long to show. */
+export function ItemPicker<T extends Item>({
+  name,
+  label,
+  rule,
+  path,
+  selected,
+  onSelect,
+}: {
+  name: string;
+  label: string;
+  rule: string;
+  /** Address of the list in the API. */
+  path: string;
+  selected: Item | null;
+  onSelect: (item: T | null) => void;
+}) {
+  const { touch } = useEditForm();
+  const [changed, setChanged] = useState(false);
+
+  function select(item: T | null) {
+    setChanged(true);
+    touch();
+    onSelect(item);
+  }
+
+  return selected ? (
+    <div>
+      <input type="hidden" name={name} value={selected.id} />
+      <p className="font-bold">{label}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="break-words">{selected.name}</span>
+        <Button
+          variant="secondary"
+          // The button that had the focus is gone.
+          autoFocus={changed}
+          aria-label={`Trocar ${label.toLowerCase()}: ${selected.name}`}
+          onClick={() => select(null)}
+        >
+          Trocar
+        </Button>
+      </div>
+    </div>
+  ) : (
+    <Search<T>
+      {...{ name, label, rule, path }}
+      focus={changed}
+      onPick={select}
+    />
+  );
+}
+
+function Search<T extends Item>({
+  name,
+  label,
+  rule,
+  path,
+  focus,
+  onPick,
+}: {
+  name: string;
+  label: string;
+  rule: string;
+  path: string;
+  focus: boolean;
+  onPick: (item: T) => void;
+}) {
+  const [text, setText] = useState("");
+  const [found, setFound] = useState<{
+    text: string;
+    list: PagedList<T> | null;
+  }>();
+  const wanted = text.trim();
+
+  useEffect(() => {
+    if (!wanted) return;
+    const search = new AbortController();
+    // Waits for a pause in the typing.
+    const timer = setTimeout(async () => {
+      const list = await readNow<PagedList<T>>(
+        `${path}?${new URLSearchParams({ q: wanted, pageSize: "10" })}`,
+        search.signal,
+      );
+      if (!search.signal.aborted) setFound({ text: wanted, list });
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      search.abort();
+    };
+  }, [wanted, path]);
+
+  const current = wanted && found?.text === wanted ? found : undefined;
+  return (
+    <div className="flex flex-col gap-2">
+      <Field name={name} label={label} rule={rule} hint="Digite parte do nome.">
+        {(control) => (
+          <input
+            {...control}
+            type="search"
+            autoComplete="off"
+            maxLength={100}
+            autoFocus={focus}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onKeyDown={(event) => {
+              // Would send the whole form.
+              if (event.key === "Enter") event.preventDefault();
+            }}
+            className="min-h-12 w-full rounded-control border-2 border-control bg-canvas px-3.5 text-ink"
+          />
+        )}
+      </Field>
+      <p role="status" className="text-muted empty:hidden">
+        {describeSearch(wanted, current)}
+      </p>
+      <ul className="flex flex-col gap-2">
+        {current?.list?.items.map((item) => (
+          <li key={item.id}>
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={() => onPick(item)}
+            >
+              {item.name}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function describeSearch(
+  wanted: string,
+  found: { list: PagedList<Item> | null } | undefined,
+) {
+  if (!wanted) return "";
+  if (!found) return "Buscando…";
+  if (!found.list) return "Não foi possível buscar agora. Tente de novo.";
+  const { total, items } = found.list;
+  if (total === 0) return "Nada encontrado.";
+  return total > items.length
+    ? `Mostrando ${items.length} de ${total}. Digite mais para achar.`
+    : `${total} ${total === 1 ? "encontrado" : "encontrados"}.`;
+}
