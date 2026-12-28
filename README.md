@@ -61,7 +61,7 @@ dotnet user-secrets set "Administration:FirstAdministratorEmail" "..." --project
 
 No Docker, use as variáveis `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `FIRST_ADMINISTRATOR_EMAIL` no `.env`.
 
-O login começa em http://localhost:3000/api/v1/auth/login. O e-mail configurado vira administrador ao entrar, se ainda não houver nenhum. Depois, o papel de quem já entrou uma vez muda por comando:
+O e-mail configurado vira administrador ao entrar, se ainda não houver nenhum. Depois, o papel de quem já entrou uma vez muda por comando:
 
 ```sh
 dotnet run --project src/Cozinema.Api -- set-role ana@example.com Administrator

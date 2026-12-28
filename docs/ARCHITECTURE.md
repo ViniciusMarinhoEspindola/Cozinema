@@ -134,7 +134,7 @@ A coluna "Situação" separa o que já é verificado do que passa a valer quando
 | Risco (OWASP Top 10:2025) | Controle | Situação |
 | --- | --- | --- |
 | A01 Controle de acesso | Login por padrão, com o acesso de cada rota testado. O que não é público devolve 404 | Em vigor |
-| A01 Controle de acesso | Cada caso de uso confere quem é o dono do dado | Com o primeiro dado de usuário |
+| A01 Controle de acesso | O dado pessoal é buscado pelo id da sessão, nunca por um id recebido | Em vigor |
 | A02 Configuração insegura | Contêineres sem root e portas locais só em `127.0.0.1` | Em vigor |
 | A02 Configuração insegura | A API usa um usuário do banco sem permissão de alterar o esquema e não recebe a credencial do dono | Em vigor |
 | A02 Configuração insegura | CSP, HSTS e CORS restrito | Antes da publicação |
@@ -156,4 +156,4 @@ O `gitleaks` verifica segredos antes do commit e no histórico inteiro, no CI. O
 
 `scripts/check.sh` roda os mesmos checks na máquina local e no CI. `scripts/smoke-test.sh` sobe o ambiente completo e prova que os dados sobrevivem à troca dos contêineres e que a API não sobe quando uma migration falha.
 
-`scripts/browser-test.sh` também sobe o ambiente completo e usa o site em um navegador com tamanho de celular: busca, modo cozinhar, teclado, uso sem JavaScript e acessibilidade com o axe, nos dois temas. Som, vibração e tela acesa são conferidos à mão, em um [celular Android](../README.md#em-um-celular-android).
+`scripts/browser-test.sh` também sobe o ambiente completo e usa o site em um navegador com tamanho de celular: busca, modo cozinhar, login, conta, teclado, uso sem JavaScript e acessibilidade com o axe, nos dois temas. Som, vibração e tela acesa são conferidos à mão, em um [celular Android](../README.md#em-um-celular-android). O login usa um Google falso, em `web/e2e/fake-google/`, que a API só aceita em desenvolvimento.
