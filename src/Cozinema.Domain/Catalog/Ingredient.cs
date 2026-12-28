@@ -27,15 +27,32 @@ public sealed class Ingredient
         IReadOnlyCollection<Allergen> allergens,
         bool allergensReviewed)
     {
-        if (Text.CheckRequired(name, MaxNameLength, "ingredient.name") is { } error)
+        if (Check(name, allergens) is { } error)
         {
             return error;
         }
 
-        return new Ingredient(
-            Guid.CreateVersion7(),
-            name.Trim(),
-            [.. allergens.Distinct().Order()],
-            allergensReviewed);
+        return new Ingredient(Guid.CreateVersion7(), name.Trim(), Sorted(allergens), allergensReviewed);
     }
+
+    public Result<Ingredient> Update(string name, IReadOnlyCollection<Allergen> allergens, bool allergensReviewed)
+    {
+        if (Check(name, allergens) is { } error)
+        {
+            return error;
+        }
+
+        Name = name.Trim();
+        Allergens = Sorted(allergens);
+        AllergensReviewed = allergensReviewed;
+        return this;
+    }
+
+    private static DomainError? Check(string name, IReadOnlyCollection<Allergen> allergens) =>
+        Text.CheckRequired(name, MaxNameLength, "ingredient.name")
+        ?? allergens.Select(allergen => Text.CheckEnum(allergen, "ingredient.allergens"))
+            .FirstOrDefault(error => error is not null);
+
+    private static List<Allergen> Sorted(IReadOnlyCollection<Allergen> allergens) =>
+        [.. allergens.Distinct().Order()];
 }

@@ -1,6 +1,6 @@
 using Cozinema.Application.Accounts;
 using Cozinema.Application.Catalog;
-using Cozinema.Application.CatalogAdmin;
+using Cozinema.Application.CatalogAdmin.Ingredients;
 using Cozinema.Application.CatalogAdmin.Titles;
 using Cozinema.Application.Search;
 using Cozinema.Infrastructure.Accounts;
@@ -47,6 +47,8 @@ public static class DependencyInjection
         services.AddScoped<ISearchReader, SearchReader>();
         services.AddScoped<ITitleRepository, TitleRepository>();
         services.AddScoped<ITitleAdminReader, TitleAdminReader>();
+        services.AddScoped<IIngredientRepository, IngredientRepository>();
+        services.AddScoped<IIngredientAdminReader, IngredientAdminReader>();
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", tags: [ReadyTag], timeout: DatabaseCheckTimeout);
 

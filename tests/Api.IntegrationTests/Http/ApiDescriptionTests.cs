@@ -30,6 +30,8 @@ public sealed class ApiDescriptionTests(PostgresFixture postgres)
         Assert.Equal(
             [
                 "/api/v1/admin/episodes/{id}",
+                "/api/v1/admin/ingredients",
+                "/api/v1/admin/ingredients/{id}",
                 "/api/v1/admin/titles",
                 "/api/v1/admin/titles/{id}",
                 "/api/v1/admin/titles/{id}/episodes",
