@@ -5,13 +5,15 @@ import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { write } from "@/lib/api/browser";
-import { useEditForm } from "./edit-form";
+import { useVersions } from "./item-page";
 import { describeRefusal, FAILED } from "./refusals";
 
 /** A button that asks before doing something to the item as the person is seeing it. */
 export function ConfirmAction<T>({
   method,
-  path,
+  item,
+  action = "",
+  onlyAsSeen = false,
   version,
   label,
   title,
@@ -23,7 +25,12 @@ export function ConfirmAction<T>({
   children,
 }: {
   method: "POST" | "DELETE";
-  path: string;
+  /** Address of the item in the API. */
+  item: string;
+  /** What to do to it, in the end of the address. */
+  action?: string;
+  /** For what confirms the texts on the page: it waits for the page to have what was just saved. */
+  onlyAsSeen?: boolean;
   version: number;
   label: string;
   title: string;
@@ -33,21 +40,23 @@ export function ConfirmAction<T>({
   refusals?: Record<string, string>;
   /** Where to go after it. Without it, the page is loaded again. */
   goTo?: string;
-  /** Version of the item in the answer, for the form that this action is in. */
+  /** Version of the item in the answer, when it still exists. */
   savedVersion?: (saved: T) => number | undefined;
   children: ReactNode;
 }) {
   const router = useRouter();
-  const { moveVersion } = useEditForm();
+  const versions = useVersions(item);
+  const waiting = onlyAsSeen && versions.latest(version) !== version;
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   async function run() {
+    const latest = versions.latest(version);
     setAsking(false);
     setBusy(true);
     setError("");
-    const result = await write<T>(method, `${path}?version=${version}`);
+    const result = await write<T>(method, `${item}${action}?version=${latest}`);
     setBusy(false);
     if (result.status === "refused") {
       setError(refusals[result.code] ?? describeRefusal(result.code));
@@ -60,7 +69,7 @@ export function ConfirmAction<T>({
     } else if (goTo) {
       router.push(goTo);
     } else {
-      moveVersion(version, savedVersion?.(result.data) ?? version);
+      versions.move(latest, savedVersion?.(result.data));
       router.refresh();
     }
   }
@@ -69,7 +78,7 @@ export function ConfirmAction<T>({
     <div className="flex flex-col items-start gap-2">
       <Button
         variant="secondary"
-        disabled={busy}
+        disabled={busy || waiting}
         onClick={() => setAsking(true)}
       >
         {label}
@@ -78,7 +87,7 @@ export function ConfirmAction<T>({
         {error}
       </p>
       <ConfirmDialog
-        open={asking}
+        open={asking && !waiting}
         title={title}
         confirmLabel={confirmLabel}
         cancelLabel={cancelLabel}

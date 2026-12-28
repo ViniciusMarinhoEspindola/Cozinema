@@ -110,11 +110,11 @@ Todas em `/api/v1/admin`.
 - As telas ficam em `/admin` e usam `noindex`. Visitante é levado ao login, e membro vê que não tem acesso. Quem protege os dados é a API.
 - Funcionam no celular e só com teclado, com as mesmas exigências de [acessibilidade](public-site.md#acessibilidade) do site público.
 - O erro de cada campo aparece junto dele, e o foco vai para o primeiro. O site confere antes o que dá, como campo obrigatório e formato, mas quem decide é a API.
-- Seguir um link ou fechar a página com mudanças não salvas pede confirmação, e sair descarta todas as da página. No botão de voltar do navegador, o que foi digitado continua lá ao avançar de novo.
-- Se a API não responde, ou se a sessão terminou, o que foi digitado continua na tela.
+- Seguir um link ou fechar a página com mudanças não salvas pede confirmação, e sair descarta todas as da página. O que já foi enviado ainda pode ser gravado. No botão de voltar do navegador, o que foi digitado continua lá ao avançar de novo.
+- Se a API não responde, ou se a sessão terminou, o que foi digitado continua na tela, mesmo quando só a atualização da página falha.
 - O endereço é sugerido a partir do nome.
 - Obra é escolhida por busca, sem carregar a lista inteira. Tipo e ano diferenciam as de mesmo nome.
-- O minuto é digitado como `62:30` ou `1:02:30`. A conferência fica na cena, pede confirmação e vale para o que está salvo, não para o que está sendo digitado.
+- O minuto é digitado como `62:30` ou `1:02:30`. A conferência fica na cena, espera a página mostrar o que acabou de ser salvo, pede confirmação e vale para o que está salvo, não para o que está sendo digitado.
 - `/conta` leva o administrador a `/admin`.
 
 | Endereço | Mostra |
@@ -159,8 +159,8 @@ Além dos erros de [contas](accounts.md#como-falha):
 | Slug travado depois de visível | Integração |
 | Cada linha da tabela do que não pode ser apagado | Integração |
 | Duas edições do mesmo item: a segunda recebe 409 | Integração |
-| Salvar de novo, ou conferir o minuto enquanto digita, não gera conflito com a própria mudança | Navegador |
-| Repetir o envio de uma cena não a duplica | Unidade, integração e navegador |
+| Salvar de novo, apagar logo depois de salvar ou conferir o minuto enquanto digita não gera conflito com a própria mudança | Navegador |
+| Cena idêntica a outra do prato é recusada ao adicionar e ao mudar | Unidade, integração e navegador |
 | Criar obra, prato, cena e receita, publicar e achar no site | Navegador |
 | Telas de administração sem violação no axe, nos dois temas | Navegador |
 

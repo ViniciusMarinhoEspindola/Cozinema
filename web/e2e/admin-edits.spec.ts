@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { add, field, signInAsAdmin, title } from "./helpers";
+import { add, field, signInAsAdmin, sql, title } from "./helpers";
 
 const dish = (name: string, slug: string) => ({
   name,
@@ -17,6 +17,38 @@ const scene = (titleId: string, changes: object = {}) => ({
   startsAtSeconds: null,
   ...changes,
 });
+
+async function publishRecipe(page: Page, dishId: string, suffix: string) {
+  const ingredient = await add(page, "ingredients", {
+    name: `Ingrediente ${suffix}`,
+    allergens: [],
+    allergensReviewed: true,
+  });
+  const recipe = await add(page, "recipes", {
+    dishId,
+    name: `Receita ${suffix}`,
+    description: null,
+    servings: 1,
+    minutes: 1,
+    difficulty: "Easy",
+    containsAlcohol: false,
+    ingredients: [
+      {
+        ingredientId: ingredient.id,
+        quantity: null,
+        unit: null,
+        note: null,
+        substitute: null,
+      },
+    ],
+    steps: [{ text: "Misture.", timerSeconds: null }],
+  });
+  await add(
+    page,
+    `recipes/${recipe.id}/publish?version=${recipe.draft!.version}`,
+    {},
+  );
+}
 
 /** Keeps the page as it was after a save, as in a slow connection, until the answer is called. */
 async function holdRefresh(page: Page) {
@@ -133,6 +165,17 @@ test("titles with the same name are told apart, and a deleted one is pointed out
   await expect(
     page.getByRole("button", { name: "Trocar obra: Obra Refilmada" }),
   ).toBeFocused();
+
+  // The error was about the other one.
+  await page
+    .getByRole("button", { name: "Trocar obra: Obra Refilmada" })
+    .click();
+  await field(page, "Obra").fill("obra refilmada");
+  await page
+    .getByRole("button", { name: "Obra Refilmada Filme, 1994" })
+    .click();
+  await expect(chosen).toContainText("Filme, 1994");
+  await expect(chosen).not.toContainText("apagada");
 });
 
 test("leaving without saving discards every form of the page", async ({
@@ -170,35 +213,7 @@ test("an address typed before the dish is on the site does not lock the form", a
     "dishes",
     dish("Prato do Endereço", "prato-do-endereco"),
   );
-  const ingredient = await add(page, "ingredients", {
-    name: "Ingrediente do endereço",
-    allergens: [],
-    allergensReviewed: true,
-  });
-  const recipe = await add(page, "recipes", {
-    dishId: id,
-    name: "Receita do Endereço",
-    description: null,
-    servings: 1,
-    minutes: 1,
-    difficulty: "Easy",
-    containsAlcohol: false,
-    ingredients: [
-      {
-        ingredientId: ingredient.id,
-        quantity: null,
-        unit: null,
-        note: null,
-        substitute: null,
-      },
-    ],
-    steps: [{ text: "Misture.", timerSeconds: null }],
-  });
-  await add(
-    page,
-    `recipes/${recipe.id}/publish?version=${recipe.draft!.version}`,
-    {},
-  );
+  await publishRecipe(page, id, "do endereço");
 
   await page.goto(`/admin/pratos/${id}`);
   await field(page, "Endereço").fill("outro-endereco");
@@ -247,4 +262,181 @@ test("trying again after a lost answer does not repeat the scene", async ({
   await save.click();
   await expect(page.getByText("Já existe outro item igual.")).toBeVisible();
   await expect(page.getByText("Sem minuto")).toHaveCount(1);
+});
+
+test("deleting a scene right after saving it is not a conflict", async ({
+  page,
+}) => {
+  await signInAsAdmin(page, "edits-delete");
+  const { id: titleId } = await add(
+    page,
+    "titles",
+    title("Obra Breve", "obra-breve"),
+  );
+  const { id } = await add(page, "dishes", dish("Prato Breve", "prato-breve"));
+  await add(
+    page,
+    `dishes/${id}/appearances`,
+    scene(titleId, { mediaVersion: "Blu-ray", startsAtSeconds: 60 }),
+  );
+  await page.goto(`/admin/pratos/${id}`);
+  await page.getByText("falta conferir").click();
+  const release = await holdRefresh(page);
+  await page
+    .locator("details", { hasText: "Obra Breve" })
+    .getByLabel("Minuto em que começa (opcional)")
+    .fill("2:00");
+  await page.getByRole("button", { name: "Salvar cena" }).click();
+  await expect(page.getByText("Salvo.", { exact: true })).toBeVisible();
+  // It would confirm a time that is not the one on the page.
+  await expect(
+    page.getByRole("button", { name: "Conferir o minuto 1:00" }),
+  ).toBeDisabled();
+
+  await page.getByRole("button", { name: "Apagar cena" }).click();
+  await page.getByRole("button", { name: "Apagar", exact: true }).click();
+  release();
+  await expect(page.getByText("Sem uma cena, o prato fica fora")).toBeVisible();
+});
+
+test("what was typed stays when the page cannot be loaded again", async ({
+  page,
+}) => {
+  await signInAsAdmin(page, "edits-refresh");
+  await add(page, "titles", title("Obra Instável", "obra-instavel"));
+  const { id } = await add(
+    page,
+    "dishes",
+    dish("Prato Instável", "prato-instavel"),
+  );
+  await page.goto(`/admin/pratos/${id}`);
+  await field(page, "Nome").fill("Ainda digitando");
+  await page.getByText("Adicionar cena").click();
+  await field(page, "Obra").fill("obra instável");
+  await page.getByRole("button", { name: "Obra Instável" }).click();
+
+  const release = await holdRefresh(page);
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await expect(page.getByText("Cena adicionada.")).toBeVisible();
+  // The API cannot read a status that does not exist, and it only fails for this dish.
+  const ofDish = `WHERE dish_id = '${id}'`;
+  sql(
+    `ALTER TABLE appearances DROP CONSTRAINT IF EXISTS ck_appearances_timing_status;
+    UPDATE appearances SET timing_status = 'Broken' ${ofDish}`,
+  );
+  release();
+  await expect(
+    page.getByText("Não foi possível atualizar esta página"),
+  ).toBeVisible();
+  await expect(field(page, "Nome")).toHaveValue("Ainda digitando");
+
+  sql(`UPDATE appearances SET timing_status = 'Unverified' ${ofDish}`);
+  await page.getByRole("button", { name: "Atualizar" }).click();
+  await expect(page.getByText("Sem minuto")).toBeVisible();
+  await expect(
+    page.getByText("Não foi possível atualizar esta página"),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Ainda digitando",
+  );
+});
+
+test("Enter in the name sends the suggested address, and an own one stays", async ({
+  page,
+}) => {
+  await signInAsAdmin(page, "edits-enter");
+  await page.goto("/admin/obras/nova");
+  await field(page, "Filme").check();
+  await field(page, "Nome").pressSequentially("Obra do Enter");
+  await expect(field(page, "Endereço")).toHaveValue("obra-do-enter");
+  await field(page, "Nome").press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Obra do Enter",
+  );
+
+  await page.goto("/admin/obras/nova");
+  await field(page, "Endereço").fill("meu-endereco");
+  await field(page, "Nome").pressSequentially("Outra");
+  await expect(field(page, "Endereço")).toHaveValue("meu-endereco");
+});
+
+test("a section opened before the scripts arrive has its form", async ({
+  page,
+}) => {
+  await signInAsAdmin(page, "edits-early");
+  const { id } = await add(page, "dishes", dish("Prato Cedo", "prato-cedo"));
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/_next/static/**/*.js*", async (route) => {
+    await released;
+    await route.continue();
+  });
+  await page.goto(`/admin/pratos/${id}`, { waitUntil: "commit" });
+  await page.getByText("Adicionar cena").click();
+  await expect(page.locator("details[open]")).toHaveCount(1);
+  await expect(field(page, "Obra")).toHaveCount(0);
+  release();
+  await expect(field(page, "Obra")).toBeVisible();
+});
+
+test("leaving while an item is created does not bring the person back", async ({
+  page,
+}) => {
+  await signInAsAdmin(page, "edits-leave");
+  await page.goto("/admin/obras/nova");
+  await field(page, "Nome").fill("Obra Demorada");
+  await field(page, "Filme").check();
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/v1/admin/titles", async (route) => {
+    await released;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Criar obra" }).click();
+  await page.getByRole("link", { name: "Obras" }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "ainda pode ser gravado",
+  );
+  await page.getByRole("button", { name: "Sair sem salvar" }).click();
+  await expect(page).toHaveURL(/\/admin\/obras$/);
+
+  release();
+  // The list shows it, which is after the moment when the person was taken away.
+  await field(page, "Buscar por nome").fill("demorada");
+  await field(page, "Buscar por nome").press("Enter");
+  await expect(page.getByRole("link", { name: "Obra Demorada" })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/obras\?q=demorada/);
+});
+
+test("an address refused because the dish went to the site goes back", async ({
+  page,
+}) => {
+  await signInAsAdmin(page, "edits-published");
+  const { id: titleId } = await add(
+    page,
+    "titles",
+    title("Obra Publicada", "obra-publicada"),
+  );
+  const { id } = await add(
+    page,
+    "dishes",
+    dish("Prato Publicado", "prato-publicado"),
+  );
+  await add(page, `dishes/${id}/appearances`, scene(titleId));
+  await page.goto(`/admin/pratos/${id}`);
+  await field(page, "Nome").fill("Prato Já Publicado");
+  await field(page, "Endereço").fill("outro-publicado");
+  await publishRecipe(page, id, "publicada");
+
+  const save = page.getByRole("button", { name: "Salvar", exact: true });
+  await save.click();
+  await expect(field(page, "Endereço")).toBeFocused();
+  await expect(field(page, "Endereço")).not.toBeEditable();
+  await expect(field(page, "Endereço")).toHaveValue("prato-publicado");
+  await expect(field(page, "Nome")).toHaveValue("Prato Já Publicado");
+  await save.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Prato Já Publicado",
+  );
 });

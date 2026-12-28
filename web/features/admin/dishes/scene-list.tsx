@@ -3,6 +3,7 @@ import { ConfirmAction } from "../confirm-action";
 import { Disclosure } from "../disclosure";
 import { formatClock } from "./clock";
 import { SceneForm } from "./scene-form";
+import { Verification } from "./verification";
 
 type AdminDish = components["schemas"]["AdminDish"];
 type Scene = AdminDish["appearances"][number];
@@ -28,10 +29,11 @@ export function SceneList({ dish }: { dish: AdminDish }) {
             </>
           }
         >
+          <Verification scene={scene} />
           <SceneForm dishId={dish.id} scene={scene} />
           <ConfirmAction
             method="DELETE"
-            path={`/admin/appearances/${scene.id}`}
+            item={`/admin/appearances/${scene.id}`}
             version={scene.version}
             label="Apagar cena"
             title="Apagar a cena?"

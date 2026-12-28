@@ -35,22 +35,30 @@ export async function signIn(page: Page, account: string) {
   ).toBeVisible();
 }
 
-/**
- * There is no screen to change a role. The command of the API has its own tests, and starting it in each
- * test would be slow, so this goes straight to the database of scripts/browser-test.sh.
- */
-export async function signInAsAdmin(page: Page, account: string) {
-  await signIn(page, account);
-  const changed = execFileSync(
+/** Straight to the database of scripts/browser-test.sh, for what no screen does. */
+export function sql(statement: string) {
+  return execFileSync(
     "docker",
     [
       ...["compose", "exec", "-T", "db"],
       ...["sh", "-c", 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "$0"'],
-      `UPDATE users SET role = 'Administrator' WHERE google_subject = 'fake-${account}'`,
+      statement,
     ],
     { cwd: "..", encoding: "utf8" },
-  );
-  expect(changed.trim()).toBe("UPDATE 1");
+  ).trim();
+}
+
+/**
+ * There is no screen to change a role. The command of the API has its own tests, and starting it in each
+ * test would be slow, so this goes straight to the database.
+ */
+export async function signInAsAdmin(page: Page, account: string) {
+  await signIn(page, account);
+  expect(
+    sql(
+      `UPDATE users SET role = 'Administrator' WHERE google_subject = 'fake-${account}'`,
+    ),
+  ).toBe("UPDATE 1");
 }
 
 /** Next.js keeps the last pages hidden, and a form there has the same labels. */

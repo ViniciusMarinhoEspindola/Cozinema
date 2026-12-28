@@ -14,6 +14,7 @@ import {
 import { Button, ButtonAnchor } from "@/components/ui/button";
 import { write } from "@/lib/api/browser";
 import { describeRefusal, FAILED } from "./refusals";
+import { useVersions } from "./item-page";
 import { UnsavedGuard } from "./unsaved-guard";
 
 /** "invalid" breaks the rule of the field, and "refused" is right but not allowed now. */
@@ -25,15 +26,18 @@ type Feedback = {
   action?: "reload" | "sign-in";
 };
 
+/** The focus goes to a problem once, when it appears. */
+type Shown = Feedback & { moment: object };
+
 const FormContext = createContext<{
   problems: Record<string, FieldProblem>;
   touch: () => void;
-  moveVersion: (from: number, to: number) => void;
-}>({ problems: {}, touch: () => {}, moveVersion: () => {} });
+  clearProblem: (name: string) => void;
+}>({ problems: {}, touch: () => {}, clearProblem: () => {} });
 
 /**
- * For fields: their problems, and "touch" for a change that the browser does not notice. For an action on the
- * same item: "moveVersion", so the form does not take the change of this person for one of someone else.
+ * For fields: their problems, "touch" for a change that the browser does not notice, and "clearProblem" for when
+ * the text of the problem would be about the old value.
  */
 export function useEditForm() {
   return useContext(FormContext);
@@ -52,7 +56,6 @@ export function EditForm<T>({
   savedText = "Salvo.",
   savedVersion,
   onSaved,
-  above,
   children,
 }: {
   path: string;
@@ -67,8 +70,6 @@ export function EditForm<T>({
   savedVersion?: (saved: T) => number | undefined;
   /** Without it, the page is loaded again. */
   onSaved?: (saved: T) => void;
-  /** Actions on the same item, outside the form. */
-  above?: ReactNode;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -77,34 +78,45 @@ export function EditForm<T>({
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [round, setRound] = useState(0);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  // What the next save replaces. After a save it is ahead of the page, which still has to be loaded again.
-  const [seen, setSeen] = useState(version);
-  // What the fields started from.
+  const [feedback, setFeedback] = useState<Shown | null>(null);
+  // Version that the fields started from.
   const [shown, setShown] = useState(version);
-  // Replaced by this person. The page may still bring one of them, and it is not news.
-  const [replaced, setReplaced] = useState<number[]>([]);
+  const versions = useVersions(path);
   if (
     version !== undefined &&
     shown !== version &&
-    !replaced.includes(version) &&
+    // One that this person already replaced is not news.
+    versions.latest(version) === version &&
     !dirty &&
     !busy
-  ) {
+  )
     setShown(version);
-    setSeen(version);
-  }
 
+  // To know, when an answer arrives, if the person discarded the form or went to another page before it.
+  const discards = useRef(0);
+  const exits = useRef(0);
+
+  const moment = feedback?.moment;
   useEffect(() => {
-    if (!feedback) return;
+    if (!moment) return;
     const field = container.current?.querySelector<HTMLElement>(
       "[data-problem] :is(input:not([type=hidden]), select, textarea, button)",
     );
     (field ?? message.current)?.focus();
-  }, [feedback]);
+  }, [moment]);
 
   // Next.js keeps the page when the person leaves, and an old message would be there on the way back.
-  useLayoutEffect(() => () => setFeedback(null), []);
+  useLayoutEffect(
+    () => () => {
+      exits.current += 1;
+      setFeedback(null);
+    },
+    [],
+  );
+
+  function show(news: Feedback) {
+    setFeedback({ ...news, moment: {} });
+  }
 
   function touch() {
     setDirty(true);
@@ -113,13 +125,17 @@ export function EditForm<T>({
     );
   }
 
-  function moveVersion(from: number, to: number) {
-    if (from === to) return;
-    setReplaced((current) => [...current, from]);
-    setSeen((current) => (current === from ? to : current));
+  function clearProblem(name: string) {
+    setFeedback((current) => {
+      if (!current || !(name in current.fields)) return current;
+      const fields = { ...current.fields };
+      delete fields[name];
+      return { ...current, fields };
+    });
   }
 
   function startAgain() {
+    discards.current += 1;
     setDirty(false);
     setFeedback(null);
     setRound((current) => current + 1);
@@ -135,49 +151,67 @@ export function EditForm<T>({
       ...("invalid" in input ? input.invalid : []),
     ];
     if (invalid.length > 0 || "invalid" in input) {
-      setFeedback(refusal("invalid_request", invalid, takenField));
+      show(refusal("invalid_request", invalid, takenField));
       return;
     }
 
+    const [discardsBefore, exitsBefore] = [discards.current, exits.current];
     setBusy(true);
     const result = await write<T>(
-      version === undefined ? "POST" : "PUT",
-      version === undefined ? path : `${path}?version=${seen}`,
+      shown === undefined ? "POST" : "PUT",
+      shown === undefined ? path : `${path}?version=${versions.latest(shown)}`,
       input.body,
     );
     setBusy(false);
+    const discarded = discards.current !== discardsBefore;
+    const left = discarded || exits.current !== exitsBefore;
+    if (result.status === "ok") {
+      if (shown !== undefined)
+        versions.move(versions.latest(shown), savedVersion?.(result.data));
+      // What is there now was typed after.
+      if (!discarded) {
+        setDirty(false);
+        if (shown === undefined) setRound((current) => current + 1);
+      }
+    }
+    if (left) {
+      // Where the person is now may show this item.
+      router.refresh();
+      return;
+    }
     switch (result.status) {
       case "ok":
-        setDirty(false);
-        if (seen === undefined) setRound((current) => current + 1);
-        else moveVersion(seen, savedVersion?.(result.data) ?? seen);
-        setFeedback({ text: savedText, fields: {} });
+        show({ text: savedText, fields: {} });
         if (onSaved) onSaved(result.data);
         else router.refresh();
         return;
       case "refused":
-        setFeedback(refusal(result.code, result.fields, takenField));
-        // Shows the equal one, which may be of an attempt whose answer was lost.
-        if (result.code === "already_exists" && !takenField) router.refresh();
+        show(refusal(result.code, result.fields, takenField));
+        // The page is behind: it does not show the equal item, which may be of an attempt whose answer was lost,
+        // or what made the change not allowed.
+        if (
+          (result.code === "already_exists" && !takenField) ||
+          result.code === "invalid_state"
+        )
+          router.refresh();
         return;
       case "signed-out":
-        setFeedback({
+        show({
           text: "Sua sessão terminou. Entre de novo em outra aba, volte aqui e salve.",
           fields: {},
           action: "sign-in",
         });
         return;
       case "failed":
-        setFeedback({ text: FAILED, fields: {} });
+        show({ text: FAILED, fields: {} });
     }
   }
 
   return (
     <div ref={container}>
       <FormContext
-        value={{ problems: feedback?.fields ?? {}, touch, moveVersion }}
+        value={{ problems: feedback?.fields ?? {}, touch, clearProblem }}
       >
-        {above && <div className="mb-6 empty:hidden">{above}</div>}
         <form
           key={`${shown}:${round}`}
           noValidate
@@ -215,7 +249,7 @@ export function EditForm<T>({
           )}
         </div>
       )}
-      {dirty && <UnsavedGuard onDiscard={startAgain} />}
+      {dirty && <UnsavedGuard onDiscard={startAgain} saving={busy} />}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { TextField } from "./fields";
 import { slugFor } from "./form-data";
 
@@ -15,6 +15,14 @@ export function NameAndSlug({
   locked?: boolean;
 }) {
   const slugWrapper = useRef<HTMLDivElement>(null);
+  const suggested = useRef("");
+
+  // When it locks, it goes back to the saved address: another one could not be saved or undone.
+  useEffect(() => {
+    const field = slugWrapper.current?.querySelector("input");
+    if (locked && field) field.value = slug;
+  }, [locked, slug]);
+
   return (
     <>
       <TextField
@@ -24,15 +32,16 @@ export function NameAndSlug({
         required
         maxLength={200}
         rule="Preencha o nome, com até 200 letras."
-        onBlur={(event) => {
+        onChange={(event) => {
           const field = slugWrapper.current?.querySelector("input");
-          if (field && !field.value) field.value = slugFor(event.target.value);
+          // Not after the person wrote another one.
+          if (!field || field.value !== suggested.current) return;
+          suggested.current = slugFor(event.target.value);
+          field.value = suggested.current;
         }}
       />
       <div ref={slugWrapper}>
         <TextField
-          // When it locks, it goes back to the saved address: another one could not be saved or undone.
-          key={locked ? "locked" : "free"}
           name="slug"
           label="Endereço"
           defaultValue={slug}

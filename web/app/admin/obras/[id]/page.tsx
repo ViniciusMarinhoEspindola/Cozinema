@@ -3,6 +3,7 @@ import {
   AdminContent,
   AdminProblem,
   ConfirmAction,
+  ItemPage,
   Episodes,
   SiteLink,
   TitleForm,
@@ -29,12 +30,14 @@ async function Content({
 }: Pick<PageProps<"/admin/obras/[id]">, "params">) {
   const { id } = await params;
   const result = await getAdminItem("titles", id);
+  if (result.status === "unavailable")
+    return <ItemPage key={id}>{null}</ItemPage>;
   if (result.status !== "ok")
     return <AdminProblem status={result.status} path={`/admin/obras/${id}`} />;
 
   const title = result.data;
   return (
-    <>
+    <ItemPage key={id}>
       <h1 className="mb-5 text-4xl">{title.name}</h1>
       {title.isVisible && <SiteLink href={`/obras/${title.slug}`} />}
       <TitleForm title={title} />
@@ -42,7 +45,7 @@ async function Content({
       <section className="mt-10">
         <ConfirmAction
           method="DELETE"
-          path={`/admin/titles/${title.id}`}
+          item={`/admin/titles/${title.id}`}
           version={title.version}
           label="Apagar obra"
           title={`Apagar “${title.name}”?`}
@@ -55,6 +58,6 @@ async function Content({
           <p>Não dá para desfazer.</p>
         </ConfirmAction>
       </section>
-    </>
+    </ItemPage>
   );
 }
