@@ -47,6 +47,7 @@ internal static class ApiSetup
 
         var api = app.MapGroup("/api/v1");
         api.MapAuthEndpoints();
+        api.MapAccountEndpoints();
         api.MapCatalogEndpoints();
         api.MapSearchEndpoints();
 

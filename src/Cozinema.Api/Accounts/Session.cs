@@ -51,6 +51,9 @@ internal static partial class Session
 
     public static ClaimsPrincipal For(User user) => Principal(new Claim(UserId, user.Id.ToString()));
 
+    /// <summary>Id of who is signed in. Only for routes that need a login.</summary>
+    public static Guid UserIdOf(ClaimsPrincipal principal) => Guid.Parse(principal.FindFirstValue(UserId)!);
+
     public static bool TryGetRole(ClaimsPrincipal principal, [NotNullWhen(true)] out Role? role)
     {
         role = Enum.TryParse<Role>(principal.FindFirstValue(RoleName), out var parsed) ? parsed : null;
