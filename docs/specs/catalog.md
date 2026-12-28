@@ -162,4 +162,4 @@ O pull request da carga traz uma tabela com prato, dado, valor, link e situaçã
 
 - Criar ou editar o catálogo pela API.
 - Telas do site.
-- Login. A regra de acesso já vale, mas ainda não há como entrar.
+- Login, descrito em [contas](accounts.md).

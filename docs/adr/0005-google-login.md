@@ -1,6 +1,6 @@
 # 0005: Login com Google
 
-- **Status:** aceita, ainda não implementada
+- **Status:** aceita
 - **Data:** 2026-12-26
 
 ## Contexto
