@@ -31,3 +31,12 @@ export function ButtonLink({
 }: ComponentProps<typeof Link> & { variant?: Variant }) {
   return <Link className={classes(variant, className)} {...props} />;
 }
+
+/** The same look, for an address that is not a page, such as a file or the login. */
+export function ButtonAnchor({
+  variant = "primary",
+  className,
+  ...props
+}: ComponentProps<"a"> & { variant?: Variant }) {
+  return <a className={classes(variant, className)} {...props} />;
+}

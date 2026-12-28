@@ -1,6 +1,6 @@
 "use client";
 
-import { SiteHeader } from "@/components/brand/site-header";
+import { SiteBar } from "@/components/brand/site-bar";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 
@@ -13,7 +13,7 @@ export default function ErrorPage({
 }) {
   return (
     <>
-      <SiteHeader />
+      <SiteBar />
       <main className="mx-auto max-w-3xl px-4 py-8">
         <Panel>
           <h1 className="text-3xl">Algo deu errado</h1>

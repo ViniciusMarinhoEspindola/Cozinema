@@ -44,7 +44,8 @@ expect "tables" 10 "$(query "SELECT count(*) FROM pg_tables WHERE schemaname = '
 expect "dishes" 7 "$(query "SELECT count(*) FROM dishes;")"
 expect "public dish" 200 "$(status "$api/api/v1/dishes/onigiri")"
 expect "search" 1 "$(curl --silent --max-time 10 "$api/api/v1/search?q=s%C3%A9rie%20friends%20temporada%205%20epis%C3%B3dio%209" | grep -c '"total":1,')"
-expect "login without credentials" 503 "$(status "$web/api/v1/auth/login")"
+expect "login without credentials" 302 "$(status "$web/api/v1/auth/login")"
+expect "page of a login without credentials" yes "$(shows "$web/entrar?erro=indisponivel" 'não está disponível')"
 expect "role of an unknown account" 1 "$(docker compose exec -T api dotnet Cozinema.Api.dll set-role nobody@example.com Administrator >/dev/null 2>&1; echo $?)"
 expect "unknown dish" 404 "$(status "$api/api/v1/dishes/unknown")"
 

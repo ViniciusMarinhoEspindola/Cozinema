@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { LoadingGrid } from "@/components/ui/loading";
 import { Panel } from "@/components/ui/panel";
 import { Unavailable } from "@/components/ui/unavailable";
+import { AccountLink } from "@/features/account";
 import { DishHighlight, pickDishOfTheDay, shareImage } from "@/features/dish";
 import {
   FilterLinks,
@@ -38,6 +39,9 @@ export default function HomePage() {
             <div>
               <h1 className="text-4xl sm:text-5xl">Cozinema</h1>
               <p className="mt-1 text-lg font-semibold">O prato em cena</p>
+            </div>
+            <div className="ml-auto self-start">
+              <AccountLink />
             </div>
           </div>
           <SearchForm />

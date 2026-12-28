@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { getDish, searchDishes } from "./client";
+import { getAccount, getDish, searchDishes } from "./client";
 
 vi.mock("next/server", () => ({ connection: async () => {} }));
+
+const cookieJar = new Map<string, { name: string; value: string }>();
+vi.mock("next/headers", () => ({ cookies: async () => cookieJar }));
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -82,4 +85,17 @@ test("the log does not have what the person typed", async () => {
 
   expect(console.error).toHaveBeenCalled();
   expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("segredo");
+});
+
+test("the account is only asked for with a session, and only it receives the cookie", async () => {
+  expect(await getAccount()).toEqual({ status: "signed-out" });
+  expect(fetchMock).not.toHaveBeenCalled();
+
+  cookieJar.set("__Host-cozinema", { name: "__Host-cozinema", value: "secret" });
+  fetchMock.mockImplementation(async () => Response.json({}, { status: 401 }));
+  expect(await getAccount()).toEqual({ status: "signed-out" });
+  await getDish("lamen");
+
+  const sentCookies = fetchMock.mock.calls.map(([, init]) => new Headers(init?.headers).get("cookie"));
+  expect(sentCookies).toEqual(["__Host-cozinema=secret", null]);
 });

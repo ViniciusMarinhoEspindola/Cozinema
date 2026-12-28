@@ -1,8 +1,7 @@
 using System.Net;
-using System.Net.Http.Json;
-using System.Text.Json;
 using Cozinema.Api.Accounts;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
 using Npgsql;
 
@@ -227,14 +226,13 @@ public sealed class LoginTests(PostgresFixture postgres)
     public async Task Without_credentials_only_the_login_is_unavailable()
     {
         await using var api = new ApiFactory(await MigratedAsync());
-        var client = api.CreateClient();
+        var client = api.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
         using var login = await client.GetAsync("/api/v1/auth/login", Cancellation);
         using var search = await client.GetAsync("/api/v1/search", Cancellation);
 
-        Assert.Equal((HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK), (login.StatusCode, search.StatusCode));
-        var problem = await login.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
-        Assert.Equal("service_unavailable", problem.GetProperty("code").GetString());
+        Assert.Equal((HttpStatusCode.Redirect, HttpStatusCode.OK), (login.StatusCode, search.StatusCode));
+        Assert.Equal(GoogleLogin.UnavailablePath, login.Headers.Location?.ToString());
     }
 
     [Theory]
@@ -248,6 +246,24 @@ public sealed class LoginTests(PostgresFixture postgres)
         builder.Configuration[$"Authentication:Google:{only}"] = "value";
 
         Assert.Throws<InvalidOperationException>(builder.AddApi);
+    }
+
+    [Theory]
+    [InlineData("Production", false)]
+    [InlineData("Staging", false)]
+    [InlineData("Development", true)]
+    public void Only_development_replaces_google(string environment, bool allowed)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.Configuration["ConnectionStrings:Database"] = postgres.ConnectionString;
+        builder.Configuration["Site:Url"] = ApiFactory.SiteUrl;
+        builder.Configuration["Authentication:Google:ClientId"] = "id";
+        builder.Configuration["Authentication:Google:ClientSecret"] = "secret";
+        builder.Configuration["Authentication:Google:Authority"] = "http://google.test";
+
+        var error = Record.Exception(builder.AddApi);
+
+        Assert.Equal(allowed, error is null);
     }
 
     private static async Task AssertNoSessionAsync(

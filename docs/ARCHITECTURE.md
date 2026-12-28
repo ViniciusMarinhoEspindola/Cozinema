@@ -66,7 +66,7 @@ O login usa a conta Google, e a sessão fica em um cookie que só guarda o id da
 | Configuração da API | Para que serve |
 | --- | --- |
 | `Site:Url` | Endereço público do site. Obrigatória |
-| `Authentication:Google:ClientId` e `ClientSecret` | Credenciais do Google. Sem as duas, o login responde 503 e o resto funciona |
+| `Authentication:Google:ClientId` e `ClientSecret` | Credenciais do Google. Sem as duas, o login fica indisponível e o resto funciona |
 | `Administration:FirstAdministratorEmail` | Conta promovida no login enquanto não há administrador |
 
 ## Saúde do serviço

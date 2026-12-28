@@ -1,5 +1,7 @@
 import { connection } from "next/server";
+import { cookies } from "next/headers";
 import { cache } from "react";
+import { SESSION_COOKIE } from "@/lib/session";
 import { apiOrigin } from "./origin";
 import type { components, operations } from "./schema";
 
@@ -9,6 +11,7 @@ export type SearchQuery = NonNullable<operations["Search"]["parameters"]["query"
 /** Expected outcomes of a read. The page decides what to show for each one. */
 export type ApiResult<T> =
   | { status: "ok"; data: T }
+  | { status: "signed-out" }
   | { status: "not-found" }
   | { status: "invalid" }
   | { status: "unavailable" };
@@ -24,17 +27,21 @@ function apiUrl(path: string, query: Record<string, string | number | boolean | 
   return url;
 }
 
-async function read<T>(url: URL): Promise<ApiResult<T>> {
+async function read<T>(
+  url: URL,
+  session?: string,
+): Promise<ApiResult<T>> {
   // Next.js also renders without a visitor, to prepare the page, and cancels what is pending.
   // Waiting here keeps that from looking like a failure of the API.
   await connection();
   try {
     const response = await fetch(url, {
       cache: "no-store",
-      headers: { Accept: "application/json" },
+      headers: { Accept: "application/json", ...(session && { Cookie: session }) },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (response.ok) return { status: "ok", data: (await response.json()) as T };
+    if (response.status === 401) return { status: "signed-out" };
     if (response.status === 404) return { status: "not-found" };
     if (response.status === 400) return { status: "invalid" };
     // The query stays out of the log: it is what the person typed.
@@ -61,3 +68,10 @@ export const getDish = cache((slug: string) =>
 export const getRecipe = cache((id: string) =>
   read<Schemas["RecipeDetails"]>(apiUrl(`/recipes/${encodeURIComponent(id)}`)),
 );
+
+/** Account of who opened the page. The other reads are public and do not send the session. */
+export async function getAccount(): Promise<ApiResult<Schemas["AccountDetails"]>> {
+  const session = (await cookies()).get(SESSION_COOKIE);
+  if (!session) return { status: "signed-out" };
+  return read(apiUrl("/me"), `${session.name}=${session.value}`);
+}

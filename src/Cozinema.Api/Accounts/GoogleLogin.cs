@@ -14,7 +14,10 @@ internal static partial class GoogleLogin
     public const string CallbackPath = "/api/v1/auth/callback";
 
     /// <summary>Where a login that did not work ends. The site explains it.</summary>
-    public const string FailedPath = "/?login=falhou";
+    public const string FailedPath = "/entrar?erro=falhou";
+
+    /// <summary>Where the login leads when it is not configured.</summary>
+    public const string UnavailablePath = "/entrar?erro=indisponivel";
 
     private const string Settings = "Authentication:Google";
 
@@ -22,7 +25,8 @@ internal static partial class GoogleLogin
     private static readonly TimeSpan GoogleTimeout = TimeSpan.FromSeconds(10);
 
     /// <summary>Without credentials the API works, but nobody signs in.</summary>
-    public static AuthenticationBuilder AddGoogleLogin(this AuthenticationBuilder authentication, IConfiguration configuration)
+    public static AuthenticationBuilder AddGoogleLogin(
+        this AuthenticationBuilder authentication, IConfiguration configuration, IHostEnvironment environment)
     {
         var settings = configuration.GetSection(Settings);
         var (clientId, clientSecret) = (settings["ClientId"], settings["ClientSecret"]);
@@ -36,10 +40,18 @@ internal static partial class GoogleLogin
             throw new InvalidOperationException($"'{Settings}' needs both ClientId and ClientSecret, or none.");
         }
 
+        // Whoever answers for Google can sign in as anyone, so only development may replace it.
+        var substitute = settings["Authority"];
+        if (substitute is not null && !environment.IsDevelopment())
+        {
+            throw new InvalidOperationException($"'{Settings}:Authority' only exists in development.");
+        }
+
         var callback = SiteAddress.From(configuration).Origin + CallbackPath;
         return authentication.AddOpenIdConnect(Scheme, options =>
         {
-            options.Authority = "https://accounts.google.com";
+            options.Authority = substitute ?? "https://accounts.google.com";
+            options.RequireHttpsMetadata = substitute is null;
             options.ClientId = clientId;
             options.ClientSecret = clientSecret;
             options.ResponseType = OpenIdConnectResponseType.Code;

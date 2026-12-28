@@ -44,7 +44,7 @@ A conta é reconhecida só por `google_subject`, nunca pelo e-mail. Nenhum token
 
 - `returnUrl` só aceita caminho do próprio site. Qualquer outro valor leva ao início.
 - Se a pessoa cancelar ou o Google falhar, ela volta ao site com um aviso, sem sessão.
-- Sem as credenciais do Google configuradas, a API sobe normalmente e o login responde 503. O site avisa que ele está indisponível.
+- Sem as credenciais do Google configuradas, a API sobe normalmente, e o login volta ao site com o aviso de que está indisponível.
 
 ## Papéis
 
@@ -68,6 +68,7 @@ A conta é reconhecida só por `google_subject`, nunca pelo e-mail. Nenhum token
 
 ## No site
 
+- `/entrar` diz o que é guardado, leva ao Google e explica quando o login falha. Depois, a pessoa volta à página em que estava. Usa `noindex`.
 - O cabeçalho mostra "Entrar" ou o acesso à conta. As páginas públicas não esperam essa informação para aparecer.
 - `/conta` mostra os dados, a exportação, a exclusão e o botão de sair. Usa `noindex`.
 
@@ -80,7 +81,7 @@ A conta é reconhecida só por `google_subject`, nunca pelo e-mail. Nenhum token
 | Escrita vinda de outro site | 403 | `cross_site_request` |
 | Corpo acima do limite | 413 | `payload_too_large` |
 | Escritas demais | 429, com `Retry-After` | `rate_limited` |
-| Login sem configuração, ou banco fora do ar | 503 | `service_unavailable` |
+| Banco fora do ar | 503 | `service_unavailable` |
 
 ## Limites
 
