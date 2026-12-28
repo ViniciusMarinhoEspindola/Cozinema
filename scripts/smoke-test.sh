@@ -6,6 +6,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 export COMPOSE_PROJECT_NAME=cozinema-smoke
 export WEB_PORT=3900 API_PORT=5980 DB_PORT=5932
+# Credentials from .env would change what the login answers.
+export GOOGLE_CLIENT_ID="" GOOGLE_CLIENT_SECRET=""
 web=http://127.0.0.1:$WEB_PORT
 api=http://127.0.0.1:$API_PORT
 
