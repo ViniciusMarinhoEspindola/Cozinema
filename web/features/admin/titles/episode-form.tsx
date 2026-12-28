@@ -15,13 +15,16 @@ export function EpisodeForm({
   episode?: Schemas["AdminEpisode"];
 }) {
   return (
-    <EditForm
+    <EditForm<Schemas["AdminTitle"]>
       path={
         episode
           ? `/admin/episodes/${episode.id}`
           : `/admin/titles/${titleId}/episodes`
       }
       version={episode?.version}
+      savedVersion={(saved) =>
+        saved.episodes.find(({ id }) => id === episode?.id)?.version
+      }
       takenField="number"
       submitLabel={episode ? "Salvar episódio" : "Adicionar"}
       savedText={episode ? "Salvo." : "Episódio adicionado."}

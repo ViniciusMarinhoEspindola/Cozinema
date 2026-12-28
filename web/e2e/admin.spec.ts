@@ -1,35 +1,9 @@
-import { expect, type Page, test } from "@playwright/test";
-import { field, signIn, signInAsAdmin, tabTo } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { add, field, signIn, signInAsAdmin, tabTo, title } from "./helpers";
 
 // Each test creates its own items: they run at the same time in the same catalog.
 
 const sections = ["/admin", "/admin/obras", "/admin/ingredientes/novo"];
-
-/** For what the test only needs to exist. */
-async function add(page: Page, path: string, body: object) {
-  const answer = await page.evaluate(
-    async ([address, content]) => {
-      const response = await fetch(`/api/v1/admin/${address}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: content,
-      });
-      return { ok: response.ok, item: await response.json() };
-    },
-    [path, JSON.stringify(body)] as const,
-  );
-  expect(answer.ok).toBe(true);
-  return answer.item as { id: string };
-}
-
-const title = (name: string, slug: string, type = "Movie") => ({
-  name,
-  slug,
-  type,
-  originalName: null,
-  isAnime: false,
-  year: null,
-});
 
 test("a visitor signs in and comes back, and a member has no access", async ({
   page,
@@ -140,7 +114,7 @@ test("an ingredient needs an answer about the allergens", async ({ page }) => {
 
   await field(page, "Sim, foi conferida").check();
   await page.getByRole("button", { name: "Salvar" }).click();
-  await expect(page.getByText("Salvo.")).toBeFocused();
+  await expect(page.getByText("Salvo.", { exact: true })).toBeFocused();
   await page.reload();
   await expect(field(page, "Sim, foi conferida")).toBeChecked();
 });
@@ -312,7 +286,7 @@ test("when someone else saved first, nothing typed is lost", async ({
   await other.goto(page.url());
   await field(other, "Nome original (opcional)").fill("From the other");
   await other.getByRole("button", { name: "Salvar" }).click();
-  await expect(other.getByText("Salvo.")).toBeVisible();
+  await expect(other.getByText("Salvo.", { exact: true })).toBeVisible();
 
   const original = field(page, "Nome original (opcional)");
   await original.fill("Mine");
@@ -323,7 +297,7 @@ test("when someone else saved first, nothing typed is lost", async ({
   await expect(original).toHaveValue("From the other");
   await original.fill("Mine");
   await page.getByRole("button", { name: "Salvar" }).click();
-  await expect(page.getByText("Salvo.")).toBeVisible();
+  await expect(page.getByText("Salvo.", { exact: true })).toBeVisible();
 });
 
 test("without an answer or with too much content, what was typed stays", async ({

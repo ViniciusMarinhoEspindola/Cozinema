@@ -162,7 +162,11 @@ function Option({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Group({ children, ...texts }: FieldTexts & { children: ReactNode }) {
+/** Several controls that answer one question. */
+export function Group({
+  children,
+  ...texts
+}: FieldTexts & { children: ReactNode }) {
   const { problem, text } = useProblem(texts);
   const id = useId();
   return (

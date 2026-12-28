@@ -80,3 +80,33 @@ export async function expectAccessible(page: Page) {
     })),
   ).toEqual([]);
 }
+
+/** For what the test only needs to exist. */
+export async function add(page: Page, path: string, body: object) {
+  const answer = await page.evaluate(
+    async ([address, content]) => {
+      const response = await fetch(`/api/v1/admin/${address}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: content,
+      });
+      return { ok: response.ok, item: await response.json() };
+    },
+    [path, JSON.stringify(body)] as const,
+  );
+  expect(answer.ok).toBe(true);
+  return answer.item as {
+    id: string;
+    version: number;
+    draft?: { version: number };
+  };
+}
+
+export const title = (name: string, slug: string, type = "Movie") => ({
+  name,
+  slug,
+  type,
+  originalName: null,
+  isAnime: false,
+  year: null,
+});

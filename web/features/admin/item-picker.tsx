@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { readNow } from "@/lib/api/browser";
 import type { PagedList } from "@/lib/api/client";
 import { useEditForm } from "./edit-form";
-import { Field } from "./fields";
+import { Field, Group } from "./fields";
 
 type Item = { id: string; name: string };
 
@@ -14,16 +14,25 @@ export function ItemPicker<T extends Item>({
   name,
   label,
   rule,
+  refusedChoice,
   path,
+  describe,
   selected,
+  selectedDetail,
   onSelect,
 }: {
   name: string;
   label: string;
   rule: string;
+  /** Error of the chosen item, for example when someone deleted it. */
+  refusedChoice: string;
   /** Address of the list in the API. */
   path: string;
+  /** Tells apart items with the same name. */
+  describe: (item: T) => string;
   selected: Item | null;
+  /** The same text as "describe", when it is known. */
+  selectedDetail: string;
   onSelect: (item: T | null) => void;
 }) {
   const { touch } = useEditForm();
@@ -36,11 +45,12 @@ export function ItemPicker<T extends Item>({
   }
 
   return selected ? (
-    <div>
+    <Group name={name} label={label} rule={refusedChoice}>
       <input type="hidden" name={name} value={selected.id} />
-      <p className="font-bold">{label}</p>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="break-words">{selected.name}</span>
+      <div className="flex w-full flex-wrap items-center justify-between gap-3">
+        <span className="min-w-0 break-words">
+          {selected.name} <span className="text-muted">{selectedDetail}</span>
+        </span>
         <Button
           variant="secondary"
           // The button that had the focus is gone.
@@ -51,10 +61,10 @@ export function ItemPicker<T extends Item>({
           Trocar
         </Button>
       </div>
-    </div>
+    </Group>
   ) : (
     <Search<T>
-      {...{ name, label, rule, path }}
+      {...{ name, label, rule, path, describe }}
       focus={changed}
       onPick={select}
     />
@@ -66,6 +76,7 @@ function Search<T extends Item>({
   label,
   rule,
   path,
+  describe,
   focus,
   onPick,
 }: {
@@ -73,6 +84,7 @@ function Search<T extends Item>({
   label: string;
   rule: string;
   path: string;
+  describe: (item: T) => string;
   focus: boolean;
   onPick: (item: T) => void;
 }) {
@@ -129,10 +141,11 @@ function Search<T extends Item>({
           <li key={item.id}>
             <Button
               variant="secondary"
-              className="w-full"
+              className="w-full flex-wrap gap-x-2"
               onClick={() => onPick(item)}
             >
-              {item.name}
+              {item.name}{" "}
+              <span className="font-normal text-muted">{describe(item)}</span>
             </Button>
           </li>
         ))}
