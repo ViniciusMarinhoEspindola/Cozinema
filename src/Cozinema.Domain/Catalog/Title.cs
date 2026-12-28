@@ -46,19 +46,46 @@ public sealed class Title
         string? originalName = null,
         int? year = null)
     {
-        var error = Text.CheckRequired(name, MaxNameLength, "title.name")
-            ?? Text.CheckOptional(originalName, MaxNameLength, "title.original_name");
-        if (error is not null)
+        if (Check(name, originalName, type, year) is { } error)
         {
             return error;
         }
 
-        if (year < MinYear)
+        return new Title(Guid.CreateVersion7(), slug, name.Trim(), Text.Clean(originalName), type, isAnime, year);
+    }
+
+    /// <param name="isVisible">True when the title is on the site, where a new slug would break links.</param>
+    public Result<Title> Update(
+        Slug slug,
+        string name,
+        TitleType type,
+        bool isAnime,
+        string? originalName,
+        int? year,
+        bool isVisible)
+    {
+        if (Check(name, originalName, type, year) is { } error)
         {
-            return new DomainError("title.year.invalid", $"The year is {MinYear} or later.");
+            return error;
         }
 
-        return new Title(Guid.CreateVersion7(), slug, name.Trim(), Text.Clean(originalName), type, isAnime, year);
+        if (isVisible && slug != Slug)
+        {
+            return new DomainError("title.slug.locked", "The slug of a title that is on the site does not change.");
+        }
+
+        if (type != TitleType.Series && _episodes.Count > 0)
+        {
+            return new DomainError("title.type.has_episodes", "Only a series has episodes.");
+        }
+
+        Slug = slug;
+        Name = name.Trim();
+        OriginalName = Text.Clean(originalName);
+        Type = type;
+        IsAnime = isAnime;
+        Year = year;
+        return this;
     }
 
     public Result<Episode> AddEpisode(int season, int number)
@@ -68,18 +95,40 @@ public sealed class Title
             return new DomainError("episode.title_not_series", "Only a series has episodes.");
         }
 
-        if (season < 1 || number < 1)
+        if (CheckEpisode(season, number) is { } error)
         {
-            return new DomainError("episode.number.invalid", "Season and number start at 1.");
-        }
-
-        if (_episodes.Exists(episode => episode.Season == season && episode.Number == number))
-        {
-            return new DomainError("episode.duplicate", "The title already has this episode.");
+            return error;
         }
 
         var added = new Episode(Guid.CreateVersion7(), Id, season, number);
         _episodes.Add(added);
         return added;
     }
+
+    /// <param name="episode">One of the episodes of this title.</param>
+    /// <param name="season">New season.</param>
+    /// <param name="number">New number in the season.</param>
+    public Result<Episode> ChangeEpisode(Episode episode, int season, int number)
+    {
+        if (CheckEpisode(season, number, episode) is { } error)
+        {
+            return error;
+        }
+
+        episode.Change(season, number);
+        return episode;
+    }
+
+    private static DomainError? Check(string name, string? originalName, TitleType type, int? year) =>
+        Text.CheckRequired(name, MaxNameLength, "title.name")
+        ?? Text.CheckOptional(originalName, MaxNameLength, "title.original_name")
+        ?? Text.CheckEnum(type, "title.type")
+        ?? (year < MinYear ? new DomainError("title.year.invalid", $"The year is {MinYear} or later.") : null);
+
+    private DomainError? CheckEpisode(int season, int number, Episode? changed = null) =>
+        season < 1 ? new DomainError("episode.season.invalid", "The season starts at 1.")
+        : number < 1 ? new DomainError("episode.number.invalid", "The number starts at 1.")
+        : _episodes.Exists(episode => episode != changed && episode.Season == season && episode.Number == number)
+            ? new DomainError("episode.duplicate", "The title already has this episode.")
+        : null;
 }

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Cozinema.Api.IntegrationTests.Accounts;
 using Cozinema.Application.Accounts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -15,6 +16,7 @@ public sealed class LoginByDefaultTests(PostgresFixture postgres)
 {
     private const string Public = "public";
     private const string Member = "any account";
+    private const string ManageCatalog = nameof(Capability.ManageCatalog);
 
     // Every route is here. A new one is a decision about who may call it: use Public only when anyone may, and
     // the name of the capability when a login is not enough.
@@ -29,6 +31,14 @@ public sealed class LoginByDefaultTests(PostgresFixture postgres)
         ["GET /api/v1/recipes/{id:guid}"] = Public,
         ["GET /api/v1/search"] = Public,
         ["GET /api/v1/titles/{slug}"] = Public,
+        ["GET /api/v1/admin/titles"] = ManageCatalog,
+        ["POST /api/v1/admin/titles"] = ManageCatalog,
+        ["GET /api/v1/admin/titles/{id:guid}"] = ManageCatalog,
+        ["PUT /api/v1/admin/titles/{id:guid}"] = ManageCatalog,
+        ["DELETE /api/v1/admin/titles/{id:guid}"] = ManageCatalog,
+        ["POST /api/v1/admin/titles/{id:guid}/episodes"] = ManageCatalog,
+        ["PUT /api/v1/admin/episodes/{id:guid}"] = ManageCatalog,
+        ["DELETE /api/v1/admin/episodes/{id:guid}"] = ManageCatalog,
         ["* /health/live"] = Public,
         ["* /health/ready"] = Public,
         ["* {*path}"] = Public,
@@ -57,11 +67,28 @@ public sealed class LoginByDefaultTests(PostgresFixture postgres)
 
         foreach (var (name, endpoint) in RoutesOf(api).Where(route => AccessOf(route.Endpoint) != Public))
         {
-            var path = Regex.Replace(endpoint.RoutePattern.RawText!, @"\{[^}]*\}", Guid.Empty.ToString());
-            using var request = new HttpRequestMessage(new HttpMethod(name.Split(' ')[0]), path);
-            using var response = await client.SendAsync(request, Cancellation);
+            using var response = await CallAsync(client, name, endpoint);
 
             Assert.True(response.StatusCode == HttpStatusCode.Unauthorized, $"{name}: {response.StatusCode}");
+        }
+    }
+
+    [Fact]
+    public async Task A_member_is_refused_in_every_route_that_needs_a_capability()
+    {
+        var database = await postgres.CreateMigratedDatabaseAsync(Cancellation);
+        await using var routes = new ApiFactory(database.ApiConnectionString);
+        await using var api = await LoginApi.StartAsync(database.ApiConnectionString);
+        var member = api.CreateBrowser();
+        using var login = await api.LoginAsync(member);
+
+        var restricted = RoutesOf(routes).Where(route => AccessOf(route.Endpoint) is not (Public or Member)).ToList();
+        Assert.NotEmpty(restricted);
+        foreach (var (name, endpoint) in restricted)
+        {
+            using var response = await CallAsync(member, name, endpoint);
+
+            Assert.True(response.StatusCode == HttpStatusCode.Forbidden, $"{name}: {response.StatusCode}");
         }
     }
 
@@ -100,6 +127,16 @@ public sealed class LoginByDefaultTests(PostgresFixture postgres)
 
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, method.StatusCode);
+    }
+
+    private static async Task<HttpResponseMessage> CallAsync(HttpClient client, string name, RouteEndpoint endpoint)
+    {
+        var path = Regex.Replace(endpoint.RoutePattern.RawText!, @"\{[^}]*\}", Guid.Empty.ToString());
+        using var request = new HttpRequestMessage(new HttpMethod(name.Split(' ')[0]), path);
+
+        // A route that reads a body only exists for who sends JSON.
+        request.Content = request.Method == HttpMethod.Get ? null : JsonContent.Create(new { });
+        return await client.SendAsync(request, Cancellation);
     }
 
     private static IEnumerable<(string Name, RouteEndpoint Endpoint)> RoutesOf(ApiFactory api) =>

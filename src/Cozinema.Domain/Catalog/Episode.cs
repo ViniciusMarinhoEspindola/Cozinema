@@ -18,4 +18,10 @@ public sealed class Episode
     public int Season { get; private set; }
 
     public int Number { get; private set; }
+
+    internal void Change(int season, int number)
+    {
+        Season = season;
+        Number = number;
+    }
 }
