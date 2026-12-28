@@ -50,6 +50,7 @@ expect "unknown dish" 404 "$(status "$api/api/v1/dishes/unknown")"
 
 expect "dish on the site" yes "$(shows "$web/pratos/onigiri" 'Escolha a receita')"
 expect "API through the site" 200 "$(status "$web/api/v1/dishes/onigiri")"
+expect "internal address in the answers" 0 "$(curl --silent --max-time 10 --include "$web/api/v1/dishes/onigiri" | grep -c "api:8080" || true)"
 expect "search on the site" yes "$(shows "$web/busca?q=lamen" 'href="/pratos/lamen-com-presunto"')"
 expect "recipes in the sitemap" 14 "$(count_lines "$web/sitemap.xml" "<loc>http://localhost:$WEB_PORT/receitas/")"
 expect "share image" 200 "$(status "$web/imagens/onigiri")"
