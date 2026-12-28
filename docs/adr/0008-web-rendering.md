@@ -1,6 +1,6 @@
 # 0008: Site consulta a API a cada pedido
 
-- **Status:** aceita
+- **Status:** aceita. O [ADR 0009](0009-browser-api-access.md) muda o acesso do navegador à API
 - **Data:** 2026-12-26
 
 ## Contexto
