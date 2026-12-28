@@ -20,4 +20,10 @@ public sealed class RecipeStep
     public string Text { get; private set; }
 
     public int? TimerSeconds { get; private set; }
+
+    internal void Set(StepLine line)
+    {
+        Text = line.Text;
+        TimerSeconds = line.TimerSeconds;
+    }
 }

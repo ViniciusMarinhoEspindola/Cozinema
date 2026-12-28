@@ -77,7 +77,8 @@ public sealed class AdminApi(PostgresFixture postgres) : IAsyncLifetime
 
     private static Recipe NewRecipe(Dish dish, Ingredient ingredient, RecipeStatus status)
     {
-        var recipe = Value(Recipe.Create(dish, "Sample", 2, 30, Difficulty.Easy, containsAlcohol: false));
+        var recipe = Value(Recipe.Create(
+            dish, "Sample", 2, 30, Difficulty.Easy, containsAlcohol: false, DateTimeOffset.UtcNow));
         Value(recipe.AddIngredient(ingredient));
         Value(recipe.AddStep("Mix."));
         RecipeStatuses.Move(recipe, status);

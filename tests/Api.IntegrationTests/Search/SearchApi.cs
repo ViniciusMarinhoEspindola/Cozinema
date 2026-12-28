@@ -108,7 +108,7 @@ public sealed class SearchApi(PostgresFixture postgres) : IAsyncLifetime
 
         void AddRecipe(Dish dish, RecipeStatus status, params Ingredient[] ingredients)
         {
-            var recipe = Value(Recipe.Create(dish, "Receita", 1, 1, Difficulty.Easy, containsAlcohol: false));
+            var recipe = Value(Recipe.Create(dish, "Receita", 1, 1, Difficulty.Easy, containsAlcohol: false, DateTimeOffset.UtcNow));
             foreach (var ingredient in ingredients)
             {
                 Value(recipe.AddIngredient(ingredient, substitute: "baunilha"));

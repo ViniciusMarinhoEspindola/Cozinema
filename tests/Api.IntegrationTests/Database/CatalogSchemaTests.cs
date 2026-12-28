@@ -85,7 +85,18 @@ public sealed class CatalogSchemaTests(CatalogSchemaTests.CatalogDatabase databa
     [InlineData("UPDATE recipes SET minutes = 0", "ck_recipes_minutes")]
     [InlineData("UPDATE recipes SET difficulty = 'Impossible'", "ck_recipes_difficulty")]
     [InlineData("UPDATE recipes SET status = 'Public'", "ck_recipes_status")]
+    [InlineData("UPDATE recipes SET revision_of_id = id, status = 'Pending'", "ck_recipes_revision")]
+    [InlineData("UPDATE recipes SET revision_of_id = gen_random_uuid()", "fk_recipes_recipes_revision_of_id")]
+    [InlineData(
+        """
+        INSERT INTO recipes
+            (id, dish_id, name, servings, minutes, difficulty, contains_alcohol, status, edited_at, revision_of_id)
+        SELECT gen_random_uuid(), dish_id, name, 1, 1, 'Easy', false, 'Draft', now(), id
+        FROM recipes, generate_series(1, 2)
+        """,
+        "ix_recipes_revision_of_id")]
     [InlineData("UPDATE recipe_ingredients SET position = 0", "ck_recipe_ingredients_position")]
+    [InlineData("UPDATE recipe_ingredients SET position = 101", "ck_recipe_ingredients_position")]
     [InlineData("UPDATE recipe_ingredients SET quantity = 0", "ck_recipe_ingredients_quantity")]
     [InlineData("UPDATE recipe_ingredients SET unit = 'Bucket'", "ck_recipe_ingredients_unit")]
     [InlineData("UPDATE recipe_ingredients SET quantity = NULL", "ck_recipe_ingredients_unit_quantity")]
@@ -130,8 +141,8 @@ public sealed class CatalogSchemaTests(CatalogSchemaTests.CatalogDatabase databa
 
         var error = await Assert.ThrowsAsync<PostgresException>(() => dataSource.ExecuteAsync(
             """
-            INSERT INTO recipes (id, dish_id, name, servings, minutes, difficulty, status)
-            SELECT gen_random_uuid(), id, 'Sample', 1, 1, 'Easy', 'Draft' FROM dishes
+            INSERT INTO recipes (id, dish_id, name, servings, minutes, difficulty, status, edited_at)
+            SELECT gen_random_uuid(), id, 'Sample', 1, 1, 'Easy', 'Draft', now() FROM dishes
             """,
             Cancellation));
 
@@ -165,7 +176,8 @@ public sealed class CatalogSchemaTests(CatalogSchemaTests.CatalogDatabase databa
             Value(appearance.VerifyTiming(verifier.Id, DateTimeOffset.UtcNow));
 
             var ingredient = Value(Ingredient.Create("with allergens", [Allergen.Milk, Allergen.Eggs], true));
-            var recipe = Value(Recipe.Create(dish, "Sample", 1, 10, Difficulty.Easy, containsAlcohol: true));
+            var recipe = Value(Recipe.Create(
+                dish, "Sample", 1, 10, Difficulty.Easy, containsAlcohol: true, DateTimeOffset.UtcNow));
             Value(recipe.AddIngredient(ingredient, 0.5m, Unit.Cup));
             Value(recipe.AddStep("Mix."));
 
