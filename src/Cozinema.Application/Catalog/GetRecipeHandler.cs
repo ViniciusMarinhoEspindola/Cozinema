@@ -1,6 +1,5 @@
 using Cozinema.Application.Common;
 using Cozinema.Domain;
-using Cozinema.Domain.Catalog;
 
 namespace Cozinema.Application.Catalog;
 
@@ -14,8 +13,6 @@ public sealed class GetRecipeHandler(ICatalogReader reader)
             return Errors.NotFound;
         }
 
-        var allergens = AllergenSummary.From([.. recipe.Ingredients.Select(ingredient => ingredient.Allergens)]);
-
         return new RecipeDetails(
             recipe.Id,
             recipe.Name,
@@ -25,7 +22,7 @@ public sealed class GetRecipeHandler(ICatalogReader reader)
             recipe.Minutes,
             recipe.Difficulty,
             recipe.ContainsAlcohol,
-            new RecipeAllergens(allergens.ReviewStatus, allergens.Contains, SubstitutesCovered: false),
+            RecipeAllergens.From(recipe.Ingredients.Select(ingredient => ingredient.Allergens)),
             [.. recipe.Ingredients.Select(ingredient => ingredient.Details)],
             recipe.Steps);
     }

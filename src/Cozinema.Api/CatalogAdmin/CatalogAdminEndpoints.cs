@@ -14,6 +14,7 @@ internal static class CatalogAdminEndpoints
         services.AddTitleAdmin();
         services.AddIngredientAdmin();
         services.AddDishAdmin();
+        services.AddRecipeAdmin();
     }
 
     public static void MapCatalogAdminEndpoints(this IEndpointRouteBuilder endpoints)
@@ -22,5 +23,6 @@ internal static class CatalogAdminEndpoints
         admin.MapTitleAdminEndpoints();
         admin.MapIngredientAdminEndpoints();
         admin.MapDishAdminEndpoints();
+        admin.MapRecipeAdminEndpoints();
     }
 }

@@ -101,6 +101,10 @@ public sealed class AdminClient(HttpClient browser)
 
     public Task<Answer> PostAsync(string path, object body) => SendAsync(HttpMethod.Post, path, body);
 
+    /// <summary>For what only needs the version that the person saw.</summary>
+    public Task<Answer> PostAsync(string path, uint version) =>
+        SendAsync(HttpMethod.Post, $"{path}?version={version}");
+
     public Task<Answer> PutAsync(string path, uint version, object body) =>
         SendAsync(HttpMethod.Put, $"{path}?version={version}", body);
 
@@ -110,6 +114,12 @@ public sealed class AdminClient(HttpClient browser)
     /// <summary>What everybody sees.</summary>
     public async Task<JsonElement> GetPublicAsync(string path) =>
         await browser.GetFromJsonAsync<JsonElement>($"/api/v1{path}", Cancellation);
+
+    public async Task<HttpStatusCode> GetPublicStatusAsync(string path)
+    {
+        using var response = await browser.GetAsync($"/api/v1{path}", Cancellation);
+        return response.StatusCode;
+    }
 
     /// <param name="method">HTTP method.</param>
     /// <param name="path">What comes after "/admin".</param>
