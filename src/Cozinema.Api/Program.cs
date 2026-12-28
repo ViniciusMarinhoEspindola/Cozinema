@@ -12,6 +12,8 @@ if (args is [var command, ..] && !command.StartsWith('-') && !command.Contains('
             return await MigrateCommand.RunAsync(builder);
         case SeedCommand.Name:
             return await SeedCommand.RunAsync(builder, args);
+        case SetRoleCommand.Name:
+            return await SetRoleCommand.RunAsync(builder, args);
         default:
             await Console.Error.WriteLineAsync($"Unknown command: {command}");
             return 64;

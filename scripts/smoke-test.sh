@@ -43,6 +43,7 @@ expect "dishes" 7 "$(query "SELECT count(*) FROM dishes;")"
 expect "public dish" 200 "$(status "$api/api/v1/dishes/onigiri")"
 expect "search" 1 "$(curl --silent --max-time 10 "$api/api/v1/search?q=s%C3%A9rie%20friends%20temporada%205%20epis%C3%B3dio%209" | grep -c '"total":1,')"
 expect "login without credentials" 503 "$(status "$web/api/v1/auth/login")"
+expect "role of an unknown account" 1 "$(docker compose exec -T api dotnet Cozinema.Api.dll set-role nobody@example.com Administrator >/dev/null 2>&1; echo $?)"
 expect "unknown dish" 404 "$(status "$api/api/v1/dishes/unknown")"
 
 expect "dish on the site" yes "$(shows "$web/pratos/onigiri" 'Escolha a receita')"

@@ -10,6 +10,12 @@ internal sealed class UserRepository(CozinemaDbContext context) : IUserRepositor
     public Task<User?> FindByGoogleSubjectAsync(string googleSubject, CancellationToken cancellationToken) =>
         context.Users.SingleOrDefaultAsync(user => user.GoogleSubject == googleSubject, cancellationToken);
 
+    // Both sides in lowercase by the database, so they follow the same rules.
+    public async Task<IReadOnlyList<User>> FindByEmailAsync(string email, CancellationToken cancellationToken) =>
+        await context.Users
+            .FromSql($"SELECT * FROM users WHERE lower(email) = lower({email})")
+            .ToListAsync(cancellationToken);
+
     public Task<bool> AnyAdministratorAsync(CancellationToken cancellationToken) =>
         context.Users.AnyAsync(user => user.Role == Role.Administrator, cancellationToken);
 
