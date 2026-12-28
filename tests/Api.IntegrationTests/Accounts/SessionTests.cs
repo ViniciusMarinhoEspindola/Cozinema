@@ -19,6 +19,39 @@ public sealed class SessionTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Logout_ends_the_session_only_in_that_browser()
+    {
+        var database = await postgres.CreateMigratedDatabaseAsync(Cancellation);
+        await using var api = await LoginApi.StartAsync(database.ApiConnectionString);
+        var (phone, computer) = (api.CreateBrowser(), api.CreateBrowser());
+        using var phoneLogin = await api.LoginAsync(phone);
+        using var computerLogin = await api.LoginAsync(computer);
+
+        using var logout = await phone.PostAsync("/api/v1/auth/logout", null, Cancellation);
+        using var onPhone = await phone.GetAsync(LoginApi.PrivatePath, Cancellation);
+        using var onComputer = await computer.GetAsync(LoginApi.PrivatePath, Cancellation);
+
+        Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
+        Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.OK), (onPhone.StatusCode, onComputer.StatusCode));
+    }
+
+    [Fact]
+    public async Task Another_site_cannot_end_the_session()
+    {
+        var database = await postgres.CreateMigratedDatabaseAsync(Cancellation);
+        await using var api = await LoginApi.StartAsync(database.ApiConnectionString);
+        var browser = api.CreateBrowser();
+        using var login = await api.LoginAsync(browser);
+        browser.DefaultRequestHeaders.Remove("Origin");
+        browser.DefaultRequestHeaders.Add("Origin", "https://evil.test");
+
+        using var logout = await browser.PostAsync("/api/v1/auth/logout", null, Cancellation);
+        using var page = await browser.GetAsync(LoginApi.PrivatePath, Cancellation);
+
+        Assert.Equal((HttpStatusCode.Forbidden, HttpStatusCode.OK), (logout.StatusCode, page.StatusCode));
+    }
+
+    [Fact]
     public async Task Session_of_a_deleted_account_ends_and_its_cookie_is_removed()
     {
         var database = await postgres.CreateMigratedDatabaseAsync(Cancellation);
