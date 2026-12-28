@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/brand/site-header";
+import { ButtonLink } from "@/components/ui/button";
 import { Loading } from "@/components/ui/loading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Unavailable } from "@/components/ui/unavailable";
@@ -53,6 +54,11 @@ async function Account() {
           </>
         )}
       </dl>
+      {role === "Administrator" && (
+        <ButtonLink href="/admin" className="mb-6">
+          Administrar o catálogo
+        </ButtonLink>
+      )}
       <p className="mb-6 text-muted">
         O nome e o e-mail vêm da sua conta Google e só aparecem para você.
       </p>

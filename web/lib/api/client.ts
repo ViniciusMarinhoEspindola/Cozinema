@@ -12,6 +12,7 @@ export type SearchQuery = NonNullable<operations["Search"]["parameters"]["query"
 export type ApiResult<T> =
   | { status: "ok"; data: T }
   | { status: "signed-out" }
+  | { status: "forbidden" }
   | { status: "not-found" }
   | { status: "invalid" }
   | { status: "unavailable" };
@@ -42,6 +43,7 @@ async function read<T>(
     });
     if (response.ok) return { status: "ok", data: (await response.json()) as T };
     if (response.status === 401) return { status: "signed-out" };
+    if (response.status === 403) return { status: "forbidden" };
     if (response.status === 404) return { status: "not-found" };
     if (response.status === 400) return { status: "invalid" };
     // The query stays out of the log: it is what the person typed.
@@ -69,9 +71,41 @@ export const getRecipe = cache((id: string) =>
   read<Schemas["RecipeDetails"]>(apiUrl(`/recipes/${encodeURIComponent(id)}`)),
 );
 
-/** Account of who opened the page. The other reads are public and do not send the session. */
-export async function getAccount(): Promise<ApiResult<Schemas["AccountDetails"]>> {
+/** For who opened the page. The other reads are public and do not send the session. */
+async function readSignedIn<T>(url: URL): Promise<ApiResult<T>> {
   const session = (await cookies()).get(SESSION_COOKIE);
   if (!session) return { status: "signed-out" };
-  return read(apiUrl("/me"), `${session.name}=${session.value}`);
+  return read(url, `${session.name}=${session.value}`);
+}
+
+/** Account of who opened the page. */
+export function getAccount() {
+  return readSignedIn<Schemas["AccountDetails"]>(apiUrl("/me"));
+}
+
+export type AdminList = "titles" | "ingredients" | "dishes";
+type AdminListItem = {
+  titles: Schemas["AdminTitleItem"];
+  ingredients: Schemas["AdminIngredient"];
+  dishes: Schemas["AdminDishItem"];
+};
+type AdminItem = {
+  titles: Schemas["AdminTitle"];
+  ingredients: Schemas["AdminIngredient"];
+  dishes: Schemas["AdminDish"];
+};
+export type PagedList<T> = { items: T[]; page: number; pageSize: number; total: number };
+
+/** What the administration maintains, including what is not on the site. */
+export function listAdminItems<K extends AdminList>(list: K, query: { q?: string; page: number }) {
+  return readSignedIn<PagedList<AdminListItem[K]>>(apiUrl(`/admin/${list}`, query));
+}
+
+// Shared between the page and its metadata.
+const readAdminItem = cache((list: AdminList, id: string) =>
+  readSignedIn<unknown>(apiUrl(`/admin/${list}/${encodeURIComponent(id)}`)),
+);
+
+export function getAdminItem<K extends AdminList>(list: K, id: string) {
+  return readAdminItem(list, id) as Promise<ApiResult<AdminItem[K]>>;
 }
