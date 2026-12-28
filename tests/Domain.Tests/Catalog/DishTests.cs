@@ -83,8 +83,13 @@ public sealed class DishTests
     }
 
     [Fact]
-    public void Timing_is_verified_only_when_there_is_a_time()
+    public void Timing_is_verified_only_when_there_is_a_time_and_a_media_version()
     {
+        var withoutVersion = Samples.Dish().AddAppearance(Samples.Movie(), mediaVersion: " ", startsAtSeconds: 60)
+            .ShouldSucceed();
+        withoutVersion.VerifyTiming(Now).ShouldFail("appearance.media_version.required");
+        Assert.Equal((TimingStatus.Unverified, null), (withoutVersion.TimingStatus, withoutVersion.VerifiedAt));
+
         var appearance = NewAppearance();
 
         appearance.VerifyTiming(Now).ShouldFail("appearance.starts_at_seconds.required");
@@ -201,7 +206,7 @@ public sealed class DishTests
         var dish = Samples.Dish();
         var movie = Samples.Movie();
         var episode = Samples.Series().AddEpisode(1, 1).ShouldSucceed();
-        var appearance = dish.AddAppearance(movie, scene: "Scene", startsAtSeconds: 60).ShouldSucceed();
+        var appearance = dish.AddAppearance(movie, scene: "Scene", mediaVersion: "Blu-ray", startsAtSeconds: 60).ShouldSucceed();
         appearance.VerifyTiming(Now).ShouldSucceed();
 
         dish.AddAppearance(movie, startsAtSeconds: -1).ShouldFail("appearance.starts_at_seconds.invalid");
@@ -214,5 +219,6 @@ public sealed class DishTests
         Assert.Single(dish.Appearances);
     }
 
-    private static Appearance NewAppearance() => Samples.Dish().AddAppearance(Samples.Movie()).ShouldSucceed();
+    private static Appearance NewAppearance() =>
+        Samples.Dish().AddAppearance(Samples.Movie(), mediaVersion: "Blu-ray").ShouldSucceed();
 }

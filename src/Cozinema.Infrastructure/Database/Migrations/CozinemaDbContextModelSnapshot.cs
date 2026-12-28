@@ -141,7 +141,7 @@ namespace Cozinema.Infrastructure.Database.Migrations
 
                             t.HasCheckConstraint("ck_appearances_timing_status", "timing_status IN ('Unverified', 'Verified')");
 
-                            t.HasCheckConstraint("ck_appearances_verified", "CASE WHEN timing_status = 'Verified' THEN starts_at_seconds IS NOT NULL AND verified_at IS NOT NULL ELSE verified_at IS NULL END");
+                            t.HasCheckConstraint("ck_appearances_verified", "CASE WHEN timing_status = 'Verified' THEN starts_at_seconds IS NOT NULL AND media_version IS NOT NULL AND verified_at IS NOT NULL ELSE verified_at IS NULL END");
                         });
                 });
 

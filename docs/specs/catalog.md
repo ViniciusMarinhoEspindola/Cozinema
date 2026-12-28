@@ -39,7 +39,7 @@ Qualquer outra mudança é recusada. Ingredientes e passos só mudam em `Draft`.
 
 ### Minuto da cena
 
-`timing_status` é `Unverified` ou `Verified`. `Verified` exige minuto e data de conferência, no Domain e no banco. Mudar o minuto desfaz a conferência. A API só devolve o minuto quando ele está `Verified`. Caso contrário, o campo não vem na resposta, mesmo que exista no banco.
+`timing_status` é `Unverified` ou `Verified`. `Verified` exige minuto, versão da mídia e data de conferência, no Domain e no banco. Mudar o minuto, a versão, a obra ou o episódio desfaz a conferência. A API só devolve o minuto quando ele está `Verified`. Caso contrário, o campo não vem na resposta, mesmo que exista no banco.
 
 ### Álcool
 
