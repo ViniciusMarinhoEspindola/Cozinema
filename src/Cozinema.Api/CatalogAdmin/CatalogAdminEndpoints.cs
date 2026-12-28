@@ -13,6 +13,7 @@ internal static class CatalogAdminEndpoints
         services.AddSingleton<IValidator<ListRequest>, ListRequestValidator>();
         services.AddTitleAdmin();
         services.AddIngredientAdmin();
+        services.AddDishAdmin();
     }
 
     public static void MapCatalogAdminEndpoints(this IEndpointRouteBuilder endpoints)
@@ -20,5 +21,6 @@ internal static class CatalogAdminEndpoints
         var admin = endpoints.MapGroup("/admin").RequireCapability(Capability.ManageCatalog);
         admin.MapTitleAdminEndpoints();
         admin.MapIngredientAdminEndpoints();
+        admin.MapDishAdminEndpoints();
     }
 }

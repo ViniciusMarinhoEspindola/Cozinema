@@ -6,7 +6,14 @@ public sealed class Appearance
     public const int MaxSceneLength = 1000;
     public const int MaxMediaVersionLength = 100;
 
-    internal Appearance(Guid id, Guid dishId, Guid titleId, Guid? episodeId, string? scene, string? mediaVersion)
+    internal Appearance(
+        Guid id,
+        Guid dishId,
+        Guid titleId,
+        Guid? episodeId,
+        string? scene,
+        string? mediaVersion,
+        int? startsAtSeconds)
     {
         Id = id;
         DishId = dishId;
@@ -14,6 +21,7 @@ public sealed class Appearance
         EpisodeId = episodeId;
         Scene = scene;
         MediaVersion = mediaVersion;
+        StartsAtSeconds = startsAtSeconds;
     }
 
     public Guid Id { get; private set; }
@@ -38,14 +46,13 @@ public sealed class Appearance
     /// <summary>Changes the time. A previous verification does not cover the new value.</summary>
     public Result<TimingStatus> SetStart(int? seconds)
     {
-        if (seconds < 0)
+        if (CheckStart(seconds) is { } error)
         {
-            return new DomainError("appearance.start.invalid", "The time cannot be negative.");
+            return error;
         }
 
         StartsAtSeconds = seconds;
-        TimingStatus = TimingStatus.Unverified;
-        VerifiedAt = null;
+        UndoVerification();
         return TimingStatus;
     }
 
@@ -53,7 +60,7 @@ public sealed class Appearance
     {
         if (StartsAtSeconds is null)
         {
-            return new DomainError("appearance.start.required", "There is no time to verify.");
+            return new DomainError("appearance.starts_at_seconds.required", "There is no time to verify.");
         }
 
         TimingStatus = TimingStatus.Verified;
@@ -61,5 +68,50 @@ public sealed class Appearance
         // The database only stores UTC.
         VerifiedAt = verifiedAt.ToUniversalTime();
         return TimingStatus;
+    }
+
+    /// <summary>
+    /// Replaces every field. The verification is about a time in a version of a video, so a new description does
+    /// not affect it, and any other change undoes it.
+    /// </summary>
+    public Result<Appearance> Change(
+        Title title, Episode? episode, string? scene, string? mediaVersion, int? startsAtSeconds)
+    {
+        if (Check(title, episode, scene, mediaVersion, startsAtSeconds) is { } error)
+        {
+            return error;
+        }
+
+        var version = Text.Clean(mediaVersion);
+        if ((title.Id, episode?.Id, version, startsAtSeconds) != (TitleId, EpisodeId, MediaVersion, StartsAtSeconds))
+        {
+            UndoVerification();
+        }
+
+        TitleId = title.Id;
+        EpisodeId = episode?.Id;
+        Scene = Text.Clean(scene);
+        MediaVersion = version;
+        StartsAtSeconds = startsAtSeconds;
+        return this;
+    }
+
+    internal static DomainError? Check(
+        Title title, Episode? episode, string? scene, string? mediaVersion, int? startsAtSeconds) =>
+        episode is not null && episode.TitleId != title.Id
+            ? new DomainError("appearance.episode_id.from_another_title", "The episode belongs to another title.")
+            : Text.CheckOptional(scene, MaxSceneLength, "appearance.scene")
+                ?? Text.CheckOptional(mediaVersion, MaxMediaVersionLength, "appearance.media_version")
+                ?? CheckStart(startsAtSeconds);
+
+    private static DomainError? CheckStart(int? seconds) =>
+        seconds < 0
+            ? new DomainError("appearance.starts_at_seconds.invalid", "The time cannot be negative.")
+            : null;
+
+    private void UndoVerification()
+    {
+        TimingStatus = TimingStatus.Unverified;
+        VerifiedAt = null;
     }
 }
