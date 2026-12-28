@@ -29,6 +29,31 @@ public sealed class AccountTests(PostgresFixture postgres)
             await bia.GetStringAsync(Account, Cancellation));
     }
 
+    [Fact]
+    public async Task Export_has_every_column_of_the_person_and_nothing_of_others()
+    {
+        var database = await postgres.CreateMigratedDatabaseAsync(Cancellation);
+        await using var api = await LoginApi.StartAsync(database.ApiConnectionString);
+        var (ana, _) = await SignInTwoAsync(api);
+
+        using var response = await ana.GetAsync($"{Account}/export", Cancellation);
+
+        Assert.Equal("attachment", response.Content.Headers.ContentDisposition?.DispositionType);
+        var text = await response.Content.ReadAsStringAsync(Cancellation);
+        Assert.DoesNotContain("bia", text, StringComparison.OrdinalIgnoreCase);
+        var export = JsonSerializer.Deserialize<JsonElement>(text);
+        Assert.Equal("google-ana", export.GetProperty("googleSubject").GetString());
+
+        // A new column with personal data cannot be forgotten in the export.
+        await using var data = NpgsqlDataSource.Create(database.OwnerConnectionString);
+        var columns = (string[])(await data.QueryScalarAsync(
+            "SELECT array_agg(replace(column_name, '_', '')) FROM information_schema.columns WHERE table_name = 'users'",
+            Cancellation))!;
+        Assert.Equal(
+            columns.Order(StringComparer.Ordinal),
+            export.EnumerateObject().Select(property => property.Name.ToLowerInvariant()).Order(StringComparer.Ordinal));
+    }
+
     private static async Task<(HttpClient Ana, HttpClient Bia)> SignInTwoAsync(LoginApi api)
     {
         var (ana, bia) = (api.CreateBrowser(), api.CreateBrowser());

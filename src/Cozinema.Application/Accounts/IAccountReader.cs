@@ -8,4 +8,6 @@ public interface IAccountReader
     Task<Role?> FindRoleAsync(Guid userId, CancellationToken cancellationToken);
 
     Task<AccountDetails?> FindAccountAsync(Guid userId, CancellationToken cancellationToken);
+
+    Task<AccountExport?> ExportAsync(Guid userId, CancellationToken cancellationToken);
 }

@@ -23,6 +23,7 @@ public sealed class LoginByDefaultTests(PostgresFixture postgres)
         ["GET /api/v1/auth/login"] = Public,
         ["POST /api/v1/auth/logout"] = Member,
         ["GET /api/v1/me"] = Member,
+        ["GET /api/v1/me/export"] = Member,
         ["GET /api/v1/dishes/{slug}"] = Public,
         ["GET /api/v1/recipes/{id:guid}"] = Public,
         ["GET /api/v1/search"] = Public,
