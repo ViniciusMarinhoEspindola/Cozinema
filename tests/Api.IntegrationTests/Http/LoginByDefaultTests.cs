@@ -46,6 +46,7 @@ public sealed class LoginByDefaultTests(PostgresFixture postgres)
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Configuration["ConnectionStrings:Database"] = postgres.ConnectionString;
+        builder.Configuration["Site:Url"] = ApiFactory.SiteUrl;
         builder.AddApi();
         await using var app = builder.Build();
         app.UseApi();
@@ -66,6 +67,8 @@ public sealed class LoginByDefaultTests(PostgresFixture postgres)
     {
         await using var api = new ApiFactory(postgres.ConnectionString);
         var client = api.CreateClient();
+
+        client.DefaultRequestHeaders.Add("Origin", ApiFactory.SiteUrl);
 
         using var unknown = await client.GetAsync("/api/v1/unknown.txt", Cancellation);
         using var method = await client.PostAsync("/api/v1/dishes/pie", null, Cancellation);

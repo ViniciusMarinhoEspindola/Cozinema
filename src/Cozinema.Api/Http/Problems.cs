@@ -24,6 +24,9 @@ internal static class Problems
         services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
     }
 
+    public static ProblemHttpResult Answer(string code, int status) =>
+        TypedResults.Problem(statusCode: status, extensions: new Dictionary<string, object?> { [Code] = code });
+
     public static ProblemHttpResult ToProblem(this DomainError error)
     {
         var extensions = new Dictionary<string, object?> { [Code] = error.Code };
