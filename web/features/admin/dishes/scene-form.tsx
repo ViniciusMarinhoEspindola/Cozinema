@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { readNow } from "@/lib/api/browser";
+import { describeTitle } from "@/features/title";
 import type { components } from "@/lib/api/schema";
 import { EditForm, useEditForm } from "../edit-form";
 import { Field, LongTextField, TextField } from "../fields";
 import { optionalText, textOf } from "../form-data";
 import { ItemPicker } from "../item-picker";
 import { formatClock, parseClock } from "./clock";
+import { Verification, versionOfScene } from "./verification";
 
 type Schemas = components["schemas"];
 type Scene = Schemas["AdminAppearance"];
@@ -21,7 +23,7 @@ export function SceneForm({
   scene?: Scene;
 }) {
   return (
-    <EditForm
+    <EditForm<Schemas["AdminDish"]>
       path={
         scene
           ? `/admin/appearances/${scene.id}`
@@ -30,6 +32,8 @@ export function SceneForm({
       version={scene?.version}
       submitLabel={scene ? "Salvar cena" : "Adicionar"}
       savedText={scene ? "Salvo." : "Cena adicionada."}
+      savedVersion={(dish) => versionOfScene(dish, scene?.id)}
+      above={scene && <Verification scene={scene} />}
       read={readScene}
     >
       <Place scene={scene} />
@@ -121,10 +125,13 @@ function Place({ scene }: { scene?: Scene }) {
   const episodes = current?.title?.episodes ?? [];
   return (
     <>
-      <ItemPicker
+      <ItemPicker<Schemas["AdminTitleItem"]>
         name="titleId"
         label="Obra"
         rule="Busque e escolha a obra."
+        refusedChoice="Esta obra não pode ser usada. Ela pode ter sido apagada. Escolha outra."
+        describe={describeTitle}
+        selectedDetail={current?.title ? describeTitle(current.title) : ""}
         path="/admin/titles"
         selected={title}
         onSelect={(item) => {

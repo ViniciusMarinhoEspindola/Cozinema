@@ -18,6 +18,7 @@ export function DishForm({ dish }: { dish?: Schemas["AdminDish"] }) {
     <EditForm<Schemas["AdminDish"]>
       path={dish ? `/admin/dishes/${dish.id}` : "/admin/dishes"}
       version={dish?.version}
+      savedVersion={(saved) => saved.version}
       takenField="slug"
       submitLabel={dish ? "Salvar" : "Criar prato"}
       onSaved={

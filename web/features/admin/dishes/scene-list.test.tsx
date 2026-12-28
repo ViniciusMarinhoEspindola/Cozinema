@@ -1,6 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describePlace, describeTiming, Verification } from "./scene-list";
+import { describePlace, describeTiming } from "./scene-list";
+import { Verification } from "./verification";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 

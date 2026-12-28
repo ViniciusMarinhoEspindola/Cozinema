@@ -28,9 +28,13 @@ type Feedback = {
 const FormContext = createContext<{
   problems: Record<string, FieldProblem>;
   touch: () => void;
-}>({ problems: {}, touch: () => {} });
+  moveVersion: (from: number, to: number) => void;
+}>({ problems: {}, touch: () => {}, moveVersion: () => {} });
 
-/** For fields: their problems, and "touch" for a change that the browser does not notice. */
+/**
+ * For fields: their problems, and "touch" for a change that the browser does not notice. For an action on the
+ * same item: "moveVersion", so the form does not take the change of this person for one of someone else.
+ */
 export function useEditForm() {
   return useContext(FormContext);
 }
@@ -46,7 +50,9 @@ export function EditForm<T>({
   takenField,
   submitLabel = "Salvar",
   savedText = "Salvo.",
+  savedVersion,
   onSaved,
+  above,
   children,
 }: {
   path: string;
@@ -57,8 +63,12 @@ export function EditForm<T>({
   takenField?: string;
   submitLabel?: string;
   savedText?: string;
+  /** Version of the item in the answer to a change. */
+  savedVersion?: (saved: T) => number | undefined;
   /** Without it, the page is loaded again. */
   onSaved?: (saved: T) => void;
+  /** Actions on the same item, outside the form. */
+  above?: ReactNode;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -68,8 +78,22 @@ export function EditForm<T>({
   const [busy, setBusy] = useState(false);
   const [round, setRound] = useState(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  // What the next save replaces. After a save it is ahead of the page, which still has to be loaded again.
   const [seen, setSeen] = useState(version);
-  if (seen !== version && !dirty && !busy) setSeen(version);
+  // What the fields started from.
+  const [shown, setShown] = useState(version);
+  // Replaced by this person. The page may still bring one of them, and it is not news.
+  const [replaced, setReplaced] = useState<number[]>([]);
+  if (
+    version !== undefined &&
+    shown !== version &&
+    !replaced.includes(version) &&
+    !dirty &&
+    !busy
+  ) {
+    setShown(version);
+    setSeen(version);
+  }
 
   useEffect(() => {
     if (!feedback) return;
@@ -87,6 +111,12 @@ export function EditForm<T>({
     setFeedback((current) =>
       current && Object.keys(current.fields).length === 0 ? null : current,
     );
+  }
+
+  function moveVersion(from: number, to: number) {
+    if (from === to) return;
+    setReplaced((current) => [...current, from]);
+    setSeen((current) => (current === from ? to : current));
   }
 
   function startAgain() {
@@ -119,13 +149,16 @@ export function EditForm<T>({
     switch (result.status) {
       case "ok":
         setDirty(false);
-        if (version === undefined) setRound((current) => current + 1);
+        if (seen === undefined) setRound((current) => current + 1);
+        else moveVersion(seen, savedVersion?.(result.data) ?? seen);
         setFeedback({ text: savedText, fields: {} });
         if (onSaved) onSaved(result.data);
         else router.refresh();
         return;
       case "refused":
         setFeedback(refusal(result.code, result.fields, takenField));
+        // Shows the equal one, which may be of an attempt whose answer was lost.
+        if (result.code === "already_exists" && !takenField) router.refresh();
         return;
       case "signed-out":
         setFeedback({
@@ -141,9 +174,12 @@ export function EditForm<T>({
 
   return (
     <div ref={container}>
-      <FormContext value={{ problems: feedback?.fields ?? {}, touch }}>
+      <FormContext
+        value={{ problems: feedback?.fields ?? {}, touch, moveVersion }}
+      >
+        {above && <div className="mb-6 empty:hidden">{above}</div>}
         <form
-          key={`${seen}:${round}`}
+          key={`${shown}:${round}`}
           noValidate
           onSubmit={submit}
           onChange={touch}

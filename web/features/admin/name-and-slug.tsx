@@ -31,6 +31,8 @@ export function NameAndSlug({
       />
       <div ref={slugWrapper}>
         <TextField
+          // When it locks, it goes back to the saved address: another one could not be saved or undone.
+          key={locked ? "locked" : "free"}
           name="slug"
           label="Endereço"
           defaultValue={slug}

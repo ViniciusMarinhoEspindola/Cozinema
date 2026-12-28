@@ -5,10 +5,11 @@ import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { write } from "@/lib/api/browser";
+import { useEditForm } from "./edit-form";
 import { describeRefusal, FAILED } from "./refusals";
 
 /** A button that asks before doing something to the item as the person is seeing it. */
-export function ConfirmAction({
+export function ConfirmAction<T>({
   method,
   path,
   version,
@@ -18,6 +19,7 @@ export function ConfirmAction({
   cancelLabel = "Cancelar",
   refusals = {},
   goTo,
+  savedVersion,
   children,
 }: {
   method: "POST" | "DELETE";
@@ -31,9 +33,12 @@ export function ConfirmAction({
   refusals?: Record<string, string>;
   /** Where to go after it. Without it, the page is loaded again. */
   goTo?: string;
+  /** Version of the item in the answer, for the form that this action is in. */
+  savedVersion?: (saved: T) => number | undefined;
   children: ReactNode;
 }) {
   const router = useRouter();
+  const { moveVersion } = useEditForm();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -42,7 +47,7 @@ export function ConfirmAction({
     setAsking(false);
     setBusy(true);
     setError("");
-    const result = await write(method, `${path}?version=${version}`);
+    const result = await write<T>(method, `${path}?version=${version}`);
     setBusy(false);
     if (result.status === "refused") {
       setError(refusals[result.code] ?? describeRefusal(result.code));
@@ -55,6 +60,7 @@ export function ConfirmAction({
     } else if (goTo) {
       router.push(goTo);
     } else {
+      moveVersion(version, savedVersion?.(result.data) ?? version);
       router.refresh();
     }
   }

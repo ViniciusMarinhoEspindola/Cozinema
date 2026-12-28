@@ -16,6 +16,7 @@ export function TitleForm({ title }: { title?: Schemas["AdminTitle"] }) {
     <EditForm<Schemas["AdminTitle"]>
       path={title ? `/admin/titles/${title.id}` : "/admin/titles"}
       version={title?.version}
+      savedVersion={(saved) => saved.version}
       takenField="slug"
       submitLabel={title ? "Salvar" : "Criar obra"}
       onSaved={

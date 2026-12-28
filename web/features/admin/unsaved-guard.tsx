@@ -4,10 +4,19 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
+// What each form with changes does to lose them. A page can have many, and Next.js hides the other pages, which
+// takes their forms out.
+const discards = new Set<() => void>();
+
 /** While there is something to lose, asks before leaving through a link or closing the page. */
 export function UnsavedGuard({ onDiscard }: { onDiscard: () => void }) {
   const router = useRouter();
   const [target, setTarget] = useState<string | null>(null);
+
+  useEffect(() => {
+    discards.add(onDiscard);
+    return () => void discards.delete(onDiscard);
+  }, [onDiscard]);
 
   useEffect(() => {
     // On the document and before the links see the click, so it covers the ones of the header too.
@@ -42,7 +51,7 @@ export function UnsavedGuard({ onDiscard }: { onDiscard: () => void }) {
       cancelLabel="Continuar editando"
       onCancel={() => setTarget(null)}
       onConfirm={() => {
-        onDiscard();
+        for (const discard of [...discards]) discard();
         const url = new URL(target!);
         router.push(`${url.pathname}${url.search}`);
       }}

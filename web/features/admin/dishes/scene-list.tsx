@@ -28,7 +28,6 @@ export function SceneList({ dish }: { dish: AdminDish }) {
             </>
           }
         >
-          <Verification scene={scene} />
           <SceneForm dishId={dish.id} scene={scene} />
           <ConfirmAction
             method="DELETE"
@@ -50,36 +49,6 @@ export function SceneList({ dish }: { dish: AdminDish }) {
         <SceneForm dishId={dish.id} />
       </Disclosure>
     </section>
-  );
-}
-
-/** Verifying is separate from filling in: it is about what is saved, and not about what is being typed. */
-export function Verification({ scene }: { scene: Scene }) {
-  if (scene.timingStatus === "Verified") return null;
-  if (scene.startsAtSeconds === null || scene.mediaVersion === null) {
-    return (
-      <p>
-        Para conferir o minuto, preencha e salve o minuto e a versão do vídeo.
-      </p>
-    );
-  }
-
-  const time = formatClock(scene.startsAtSeconds);
-  return (
-    <ConfirmAction
-      method="POST"
-      path={`/admin/appearances/${scene.id}/verify-timing`}
-      version={scene.version}
-      label={`Conferir o minuto ${time}`}
-      title={`A cena começa em ${time}?`}
-      confirmLabel="Sim, conferi no vídeo"
-      cancelLabel="Ainda não"
-    >
-      <p>
-        Na versão “{scene.mediaVersion}”. Depois de conferido, o minuto aparece
-        no site, e sua conta fica registrada como quem conferiu.
-      </p>
-    </ConfirmAction>
   );
 }
 

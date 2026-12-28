@@ -29,6 +29,7 @@ export function IngredientForm({
           : "/admin/ingredients"
       }
       version={ingredient?.version}
+      savedVersion={(saved) => saved.version}
       takenField="name"
       submitLabel={ingredient ? "Salvar" : "Criar ingrediente"}
       onSaved={
