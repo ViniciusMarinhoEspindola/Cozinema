@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { cache } from "react";
+import { apiOrigin } from "./origin";
 import type { components, operations } from "./schema";
 
 type Schemas = components["schemas"];
@@ -16,7 +17,7 @@ export type ApiResult<T> =
 const TIMEOUT_MS = 10_000;
 
 function apiUrl(path: string, query: Record<string, string | number | boolean | undefined> = {}) {
-  const url = new URL(`/api/v1${path}`, process.env.API_URL ?? "http://localhost:5080");
+  const url = new URL(`/api/v1${path}`, apiOrigin());
   for (const [name, value] of Object.entries(query)) {
     if (value !== undefined) url.searchParams.set(name, String(value));
   }
