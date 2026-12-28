@@ -240,7 +240,8 @@ public sealed class DishAdminTests(AdminApi api) : IClassFixture<AdminApi>
             var scene = await context.Set<Appearance>().SingleAsync(scene => scene.DishId == id, Cancellation);
             var used = await context.Titles.SingleAsync(used => used.Id == title.Id, Cancellation);
             Assert.True(scene.Change(used, null, null, "Blu-ray", 60).IsSuccess);
-            Assert.True(scene.VerifyTiming(DateTimeOffset.UtcNow).IsSuccess);
+            var verifier = await context.Users.Select(user => user.Id).FirstAsync(Cancellation);
+            Assert.True(scene.VerifyTiming(verifier, DateTimeOffset.UtcNow).IsSuccess);
             await context.SaveChangesAsync(Cancellation);
         }
 

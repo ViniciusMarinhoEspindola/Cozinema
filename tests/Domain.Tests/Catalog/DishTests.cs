@@ -5,6 +5,7 @@ namespace Cozinema.Domain.Tests.Catalog;
 public sealed class DishTests
 {
     private static readonly DateTimeOffset Now = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
+    private static readonly Guid Verifier = Guid.NewGuid();
 
     [Fact]
     public void Name_is_required_and_has_a_limit()
@@ -87,17 +88,19 @@ public sealed class DishTests
     {
         var withoutVersion = Samples.Dish().AddAppearance(Samples.Movie(), mediaVersion: " ", startsAtSeconds: 60)
             .ShouldSucceed();
-        withoutVersion.VerifyTiming(Now).ShouldFail("appearance.media_version.required");
+        withoutVersion.VerifyTiming(Verifier, Now).ShouldFail("appearance.media_version.required");
         Assert.Equal((TimingStatus.Unverified, null), (withoutVersion.TimingStatus, withoutVersion.VerifiedAt));
 
         var appearance = NewAppearance();
 
-        appearance.VerifyTiming(Now).ShouldFail("appearance.starts_at_seconds.required");
+        appearance.VerifyTiming(Verifier, Now).ShouldFail("appearance.starts_at_seconds.required");
         Assert.Equal(TimingStatus.Unverified, appearance.TimingStatus);
 
         appearance.SetStart(0).ShouldSucceed();
-        appearance.VerifyTiming(Now).ShouldSucceed();
-        Assert.Equal((TimingStatus.Verified, Now), (appearance.TimingStatus, appearance.VerifiedAt));
+        appearance.VerifyTiming(Verifier, Now).ShouldSucceed();
+        Assert.Equal(
+            (TimingStatus.Verified, Now, Verifier),
+            (appearance.TimingStatus, appearance.VerifiedAt, appearance.VerifiedBy));
     }
 
     [Fact]
@@ -106,7 +109,7 @@ public sealed class DishTests
         var appearance = NewAppearance();
         appearance.SetStart(60).ShouldSucceed();
 
-        appearance.VerifyTiming(Now.ToOffset(TimeSpan.FromHours(-3))).ShouldSucceed();
+        appearance.VerifyTiming(Verifier, Now.ToOffset(TimeSpan.FromHours(-3))).ShouldSucceed();
 
         Assert.Equal((Now, TimeSpan.Zero), (appearance.VerifiedAt!.Value, appearance.VerifiedAt.Value.Offset));
     }
@@ -116,11 +119,13 @@ public sealed class DishTests
     {
         var appearance = NewAppearance();
         appearance.SetStart(60).ShouldSucceed();
-        appearance.VerifyTiming(Now).ShouldSucceed();
+        appearance.VerifyTiming(Verifier, Now).ShouldSucceed();
 
         appearance.SetStart(90).ShouldSucceed();
 
-        Assert.Equal((90, TimingStatus.Unverified, null), (appearance.StartsAtSeconds, appearance.TimingStatus, appearance.VerifiedAt));
+        Assert.Equal(
+            (90, TimingStatus.Unverified, null, null),
+            (appearance.StartsAtSeconds, appearance.TimingStatus, appearance.VerifiedAt, appearance.VerifiedBy));
     }
 
     [Fact]
@@ -128,7 +133,7 @@ public sealed class DishTests
     {
         var appearance = NewAppearance();
         appearance.SetStart(60).ShouldSucceed();
-        appearance.VerifyTiming(Now).ShouldSucceed();
+        appearance.VerifyTiming(Verifier, Now).ShouldSucceed();
 
         appearance.SetStart(-1).ShouldFail("appearance.starts_at_seconds.invalid");
 
@@ -189,13 +194,14 @@ public sealed class DishTests
         {
             var dish = Samples.Dish();
             var appearance = dish.AddAppearance(series, first, "Scene", "Extended", 60).ShouldSucceed();
-            appearance.VerifyTiming(Now).ShouldSucceed();
+            appearance.VerifyTiming(Verifier, Now).ShouldSucceed();
             appearance.Change(title, episode, scene, mediaVersion, start).ShouldSucceed();
 
             Assert.Equal(
                 (title.Id, episode?.Id, scene, mediaVersion, start),
                 (appearance.TitleId, appearance.EpisodeId, appearance.Scene, appearance.MediaVersion, appearance.StartsAtSeconds));
             Assert.Equal(appearance.TimingStatus == TimingStatus.Verified, appearance.VerifiedAt is not null);
+            Assert.Equal(appearance.TimingStatus == TimingStatus.Verified, appearance.VerifiedBy is not null);
             return appearance.TimingStatus;
         }
     }
@@ -207,7 +213,7 @@ public sealed class DishTests
         var movie = Samples.Movie();
         var episode = Samples.Series().AddEpisode(1, 1).ShouldSucceed();
         var appearance = dish.AddAppearance(movie, scene: "Scene", mediaVersion: "Blu-ray", startsAtSeconds: 60).ShouldSucceed();
-        appearance.VerifyTiming(Now).ShouldSucceed();
+        appearance.VerifyTiming(Verifier, Now).ShouldSucceed();
 
         dish.AddAppearance(movie, startsAtSeconds: -1).ShouldFail("appearance.starts_at_seconds.invalid");
         appearance.Change(movie, null, "New", null, -1)

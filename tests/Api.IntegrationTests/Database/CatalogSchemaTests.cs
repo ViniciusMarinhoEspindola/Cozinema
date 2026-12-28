@@ -1,4 +1,5 @@
 using Cozinema.Domain;
+using Cozinema.Domain.Accounts;
 using Cozinema.Domain.Catalog;
 using Cozinema.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
@@ -77,6 +78,8 @@ public sealed class CatalogSchemaTests(CatalogSchemaTests.CatalogDatabase databa
     [InlineData("UPDATE appearances SET media_version = NULL", "ck_appearances_verified")]
     [InlineData("UPDATE appearances SET verified_at = NULL", "ck_appearances_verified")]
     [InlineData("UPDATE appearances SET timing_status = 'Unverified'", "ck_appearances_verified")]
+    [InlineData("UPDATE appearances SET timing_status = 'Unverified', verified_at = NULL", "ck_appearances_verified")]
+    [InlineData("UPDATE appearances SET verified_by = gen_random_uuid()", "fk_appearances_users_verified_by")]
     [InlineData("UPDATE recipes SET name = ''", "ck_recipes_name")]
     [InlineData("UPDATE recipes SET servings = 0", "ck_recipes_servings")]
     [InlineData("UPDATE recipes SET minutes = 0", "ck_recipes_minutes")]
@@ -157,7 +160,9 @@ public sealed class CatalogSchemaTests(CatalogSchemaTests.CatalogDatabase databa
             var dish = Value(Dish.Create(slug, "Sample dish", DishCategory.Food, slug));
             var appearance = Value(dish.AddAppearance(series, episode, mediaVersion: "Blu-ray"));
             Value(appearance.SetStart(60));
-            Value(appearance.VerifyTiming(DateTimeOffset.UtcNow));
+            var verifier = Value(User.Create("google", "ana@example.com", "Ana", DateTimeOffset.UtcNow));
+            context.Users.Add(verifier);
+            Value(appearance.VerifyTiming(verifier.Id, DateTimeOffset.UtcNow));
 
             var ingredient = Value(Ingredient.Create("with allergens", [Allergen.Milk, Allergen.Eggs], true));
             var recipe = Value(Recipe.Create(dish, "Sample", 1, 10, Difficulty.Easy, containsAlcohol: true));

@@ -117,6 +117,10 @@ namespace Cozinema.Infrastructure.Database.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("verified_at");
 
+                    b.Property<Guid?>("VerifiedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("verified_by");
+
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -132,6 +136,9 @@ namespace Cozinema.Infrastructure.Database.Migrations
                     b.HasIndex("TitleId")
                         .HasDatabaseName("ix_appearances_title_id");
 
+                    b.HasIndex("VerifiedBy")
+                        .HasDatabaseName("ix_appearances_verified_by");
+
                     b.HasIndex("EpisodeId", "TitleId")
                         .HasDatabaseName("ix_appearances_episode_id_title_id");
 
@@ -141,7 +148,7 @@ namespace Cozinema.Infrastructure.Database.Migrations
 
                             t.HasCheckConstraint("ck_appearances_timing_status", "timing_status IN ('Unverified', 'Verified')");
 
-                            t.HasCheckConstraint("ck_appearances_verified", "CASE WHEN timing_status = 'Verified' THEN starts_at_seconds IS NOT NULL AND media_version IS NOT NULL AND verified_at IS NOT NULL ELSE verified_at IS NULL END");
+                            t.HasCheckConstraint("ck_appearances_verified", "CASE WHEN timing_status = 'Verified' THEN starts_at_seconds IS NOT NULL AND media_version IS NOT NULL AND verified_at IS NOT NULL ELSE verified_at IS NULL AND verified_by IS NULL END");
                         });
                 });
 
@@ -586,6 +593,12 @@ namespace Cozinema.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_appearances_titles_title_id");
+
+                    b.HasOne("Cozinema.Domain.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("VerifiedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_appearances_users_verified_by");
 
                     b.HasOne("Cozinema.Domain.Catalog.Episode", null)
                         .WithMany()

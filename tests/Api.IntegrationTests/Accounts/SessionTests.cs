@@ -83,7 +83,7 @@ public sealed class SessionTests(PostgresFixture postgres)
         await using var api = await LoginApi.StartAsync(database.ApiConnectionString);
         var cookie = await CookieAsync(api);
         await using var owner = NpgsqlDataSource.Create(database.OwnerConnectionString);
-        await owner.ExecuteAsync("DROP TABLE users", Cancellation);
+        await owner.ExecuteAsync("DROP TABLE users CASCADE", Cancellation);
 
         using var response = await SendAsync(api, "/api/v1/search", cookie);
 

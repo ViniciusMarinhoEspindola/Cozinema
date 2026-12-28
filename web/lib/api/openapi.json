@@ -2726,7 +2726,8 @@
           "email",
           "displayName",
           "role",
-          "createdAt"
+          "createdAt",
+          "verifiedTimings"
         ],
         "type": "object",
         "properties": {
@@ -2749,6 +2750,12 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "verifiedTimings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VerifiedTiming"
+            }
           }
         }
       },
@@ -3931,6 +3938,51 @@
           "Package",
           "Can"
         ]
+      },
+      "VerifiedTiming": {
+        "required": [
+          "dish",
+          "title",
+          "season",
+          "episode",
+          "mediaVersion",
+          "startsAtSeconds",
+          "verifiedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "dish": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "season": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "episode": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "mediaVersion": {
+            "type": "string"
+          },
+          "startsAtSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "verifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       }
     }
   },
