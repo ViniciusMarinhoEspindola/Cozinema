@@ -21,6 +21,7 @@ Qualquer pessoa, sem login. O site só mostra o que a API pública devolve.
 | `/pratos/{slug}` | Ilustração, cenas e lista de receitas |
 | `/receitas/{id}` | Receita completa |
 | `/receitas/{id}/cozinhar` | [Modo cozinhar](cook-mode.md) |
+| `/entrar` e `/conta` | [Login e conta](accounts.md) |
 
 O slug e o id são os da API.
 
@@ -168,7 +169,8 @@ O status HTTP desses casos está no [ADR 0008](../adr/0008-web-rendering.md).
 
 ## Fora do escopo
 
-- Login e qualquer envio de dados.
+- Login e conta, descritos em [contas](accounts.md).
+- Envio de conteúdo.
 - Resultado enquanto a pessoa digita.
 - Ajustar textos, tempos e timers às porções.
 - Foto de prato e imagem da obra.
