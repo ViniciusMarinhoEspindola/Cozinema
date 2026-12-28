@@ -20,6 +20,7 @@ internal sealed class AppearanceConfiguration : IEntityTypeConfiguration<Appeara
         });
 
         builder.Property(appearance => appearance.Id).ValueGeneratedNever();
+        builder.HasVersion();
         builder.Property(appearance => appearance.Scene).HasMaxLength(Appearance.MaxSceneLength);
         builder.Property(appearance => appearance.MediaVersion).HasMaxLength(Appearance.MaxMediaVersionLength);
 

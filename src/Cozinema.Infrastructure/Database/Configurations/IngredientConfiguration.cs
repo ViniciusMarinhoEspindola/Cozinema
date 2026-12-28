@@ -15,6 +15,7 @@ internal sealed class IngredientConfiguration : IEntityTypeConfiguration<Ingredi
         });
 
         builder.Property(ingredient => ingredient.Id).ValueGeneratedNever();
+        builder.HasVersion();
         builder.HasIndex(ingredient => ingredient.Name).IsUnique();
         builder.Property(ingredient => ingredient.Name).HasMaxLength(Ingredient.MaxNameLength);
 

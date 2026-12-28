@@ -12,7 +12,7 @@ internal static partial class SnakeCaseNames
         foreach (var entity in model.GetEntityTypes())
         {
             // Column names first, because the default names of keys and indexes come from them.
-            foreach (var property in entity.GetProperties())
+            foreach (var property in entity.GetProperties().Where(property => property.Name != RowVersion.Property))
             {
                 property.SetColumnName(Convert(property.Name));
             }
