@@ -1,6 +1,6 @@
 # Administração do catálogo
 
-- **Status:** proposta
+- **Status:** aceita
 - **Relacionadas:** [catálogo](catalog.md), [contas](accounts.md), [ADR 0009](../adr/0009-browser-api-access.md), [ADR 0010](../adr/0010-roles-and-sessions.md)
 
 ## O que faz
