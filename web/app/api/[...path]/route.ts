@@ -28,6 +28,11 @@ const CONNECTION_HEADERS = [
  */
 async function forward(request: NextRequest): Promise<Response> {
   const { pathname, search } = request.nextUrl;
+  // The setters of URL cannot change the host, whatever the visitor writes.
+  const url = new URL(apiOrigin());
+  url.pathname = pathname;
+  url.search = search;
+
   const headers = new Headers();
   for (const name of REQUEST_HEADERS) {
     const value = request.headers.get(name);
@@ -35,7 +40,7 @@ async function forward(request: NextRequest): Promise<Response> {
   }
 
   try {
-    const answer = await fetch(new URL(pathname + search, apiOrigin()), {
+    const answer = await fetch(url, {
       method: request.method,
       headers,
       body: request.body,
@@ -58,7 +63,8 @@ async function forward(request: NextRequest): Promise<Response> {
     });
   } catch (error) {
     console.error(
-      `API did not answer ${pathname}:`,
+      "API did not answer %s: %s",
+      pathname,
       error instanceof Error ? error.name : "",
     );
     return Response.json(
