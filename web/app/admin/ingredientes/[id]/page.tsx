@@ -3,6 +3,7 @@ import {
   AdminContent,
   AdminProblem,
   ConfirmAction,
+  ItemPage,
   IngredientForm,
 } from "@/features/admin";
 import { getAdminItem } from "@/lib/api/client";
@@ -29,6 +30,8 @@ async function Content({
 }: Pick<PageProps<"/admin/ingredientes/[id]">, "params">) {
   const { id } = await params;
   const result = await getAdminItem("ingredients", id);
+  if (result.status === "unavailable")
+    return <ItemPage key={id}>{null}</ItemPage>;
   if (result.status !== "ok")
     return (
       <AdminProblem status={result.status} path={`/admin/ingredientes/${id}`} />
@@ -36,13 +39,13 @@ async function Content({
 
   const ingredient = result.data;
   return (
-    <>
+    <ItemPage key={id}>
       <h1 className="mb-5 text-4xl">{ingredient.name}</h1>
       <IngredientForm ingredient={ingredient} />
       <section className="mt-10">
         <ConfirmAction
           method="DELETE"
-          path={`/admin/ingredients/${ingredient.id}`}
+          item={`/admin/ingredients/${ingredient.id}`}
           version={ingredient.version}
           label="Apagar ingrediente"
           title={`Apagar “${ingredient.name}”?`}
@@ -56,6 +59,6 @@ async function Content({
           <p>Não dá para desfazer.</p>
         </ConfirmAction>
       </section>
-    </>
+    </ItemPage>
   );
 }

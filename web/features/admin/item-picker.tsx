@@ -35,11 +35,12 @@ export function ItemPicker<T extends Item>({
   selectedDetail: string;
   onSelect: (item: T | null) => void;
 }) {
-  const { touch } = useEditForm();
+  const { touch, clearProblem } = useEditForm();
   const [changed, setChanged] = useState(false);
 
   function select(item: T | null) {
     setChanged(true);
+    clearProblem(name);
     touch();
     onSelect(item);
   }

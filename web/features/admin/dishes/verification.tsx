@@ -25,7 +25,9 @@ export function Verification({ scene }: { scene: Schemas["AdminAppearance"] }) {
   return (
     <ConfirmAction<Schemas["AdminDish"]>
       method="POST"
-      path={`/admin/appearances/${scene.id}/verify-timing`}
+      item={`/admin/appearances/${scene.id}`}
+      action="/verify-timing"
+      onlyAsSeen
       version={scene.version}
       savedVersion={(dish) => versionOfScene(dish, scene.id)}
       label={`Conferir o minuto ${time}`}

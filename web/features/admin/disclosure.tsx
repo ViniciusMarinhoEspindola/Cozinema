@@ -13,6 +13,10 @@ export function Disclosure({
   const [opened, setOpened] = useState(false);
   return (
     <details
+      // It may have been opened before React was there to notice.
+      ref={(element) => {
+        if (element?.open) setOpened(true);
+      }}
       onToggle={(event) => {
         if (event.currentTarget.open) setOpened(true);
       }}

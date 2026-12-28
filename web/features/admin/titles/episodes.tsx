@@ -19,7 +19,7 @@ export function Episodes({ title }: { title: AdminTitle }) {
             <EpisodeForm titleId={title.id} episode={episode} />
             <ConfirmAction
               method="DELETE"
-              path={`/admin/episodes/${episode.id}`}
+              item={`/admin/episodes/${episode.id}`}
               version={episode.version}
               label={`Apagar ${label}`}
               title={`Apagar ${label}?`}

@@ -10,7 +10,7 @@ import { Field, LongTextField, TextField } from "../fields";
 import { optionalText, textOf } from "../form-data";
 import { ItemPicker } from "../item-picker";
 import { formatClock, parseClock } from "./clock";
-import { Verification, versionOfScene } from "./verification";
+import { versionOfScene } from "./verification";
 
 type Schemas = components["schemas"];
 type Scene = Schemas["AdminAppearance"];
@@ -33,7 +33,6 @@ export function SceneForm({
       submitLabel={scene ? "Salvar cena" : "Adicionar"}
       savedText={scene ? "Salvo." : "Cena adicionada."}
       savedVersion={(dish) => versionOfScene(dish, scene?.id)}
-      above={scene && <Verification scene={scene} />}
       read={readScene}
     >
       <Place scene={scene} />
@@ -96,7 +95,7 @@ function readScene(data: FormData) {
 
 /** Title and, in a series, the episode. */
 function Place({ scene }: { scene?: Scene }) {
-  const { touch } = useEditForm();
+  const { touch, clearProblem } = useEditForm();
   const [title, setTitle] = useState(
     scene ? { id: scene.titleId, name: scene.titleName } : null,
   );
@@ -137,6 +136,7 @@ function Place({ scene }: { scene?: Scene }) {
         onSelect={(item) => {
           setTitle(item);
           setEpisodeId("");
+          clearProblem("episodeId");
         }}
       />
       <input type="hidden" name="episodeId" value={episodeId} />

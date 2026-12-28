@@ -6,17 +6,27 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 // What each form with changes does to lose them. A page can have many, and Next.js hides the other pages, which
 // takes their forms out.
-const discards = new Set<() => void>();
+const forms = new Map<() => void, { saving: boolean }>();
 
 /** While there is something to lose, asks before leaving through a link or closing the page. */
-export function UnsavedGuard({ onDiscard }: { onDiscard: () => void }) {
+export function UnsavedGuard({
+  onDiscard,
+  saving,
+}: {
+  onDiscard: () => void;
+  /** What was already sent cannot be taken back. */
+  saving: boolean;
+}) {
   const router = useRouter();
-  const [target, setTarget] = useState<string | null>(null);
+  const [target, setTarget] = useState<{
+    href: string;
+    saving: boolean;
+  } | null>(null);
 
   useEffect(() => {
-    discards.add(onDiscard);
-    return () => void discards.delete(onDiscard);
-  }, [onDiscard]);
+    forms.set(onDiscard, { saving });
+    return () => void forms.delete(onDiscard);
+  }, [onDiscard, saving]);
 
   useEffect(() => {
     // On the document and before the links see the click, so it covers the ones of the header too.
@@ -30,7 +40,10 @@ export function UnsavedGuard({ onDiscard }: { onDiscard: () => void }) {
       if (link.origin !== window.location.origin) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      setTarget(link.href);
+      setTarget({
+        href: link.href,
+        saving: [...forms.values()].some((form) => form.saving),
+      });
     }
     function onBeforeUnload(event: BeforeUnloadEvent) {
       event.preventDefault();
@@ -51,12 +64,16 @@ export function UnsavedGuard({ onDiscard }: { onDiscard: () => void }) {
       cancelLabel="Continuar editando"
       onCancel={() => setTarget(null)}
       onConfirm={() => {
-        for (const discard of [...discards]) discard();
-        const url = new URL(target!);
+        for (const discard of [...forms.keys()]) discard();
+        const url = new URL(target!.href);
         router.push(`${url.pathname}${url.search}`);
       }}
     >
-      <p>O que você mudou nesta página será perdido.</p>
+      <p>
+        {target?.saving
+          ? "O que está sendo salvo agora ainda pode ser gravado. O resto do que você mudou nesta página será perdido."
+          : "O que você mudou nesta página será perdido."}
+      </p>
     </ConfirmDialog>
   );
 }
