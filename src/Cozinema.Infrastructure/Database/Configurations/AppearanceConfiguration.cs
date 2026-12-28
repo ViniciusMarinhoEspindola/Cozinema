@@ -15,7 +15,7 @@ internal sealed class AppearanceConfiguration : IEntityTypeConfiguration<Appeara
             table.HasCheck(
                 "verified",
                 "CASE WHEN timing_status = 'Verified' "
-                + "THEN starts_at_seconds IS NOT NULL AND verified_at IS NOT NULL "
+                + "THEN starts_at_seconds IS NOT NULL AND media_version IS NOT NULL AND verified_at IS NOT NULL "
                 + "ELSE verified_at IS NULL END");
         });
 

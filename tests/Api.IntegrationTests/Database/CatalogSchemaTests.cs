@@ -74,6 +74,7 @@ public sealed class CatalogSchemaTests(CatalogSchemaTests.CatalogDatabase databa
     [InlineData("UPDATE appearances SET starts_at_seconds = -1", "ck_appearances_starts_at_seconds")]
     [InlineData("UPDATE appearances SET timing_status = 'Maybe', verified_at = NULL", "ck_appearances_timing_status")]
     [InlineData("UPDATE appearances SET starts_at_seconds = NULL", "ck_appearances_verified")]
+    [InlineData("UPDATE appearances SET media_version = NULL", "ck_appearances_verified")]
     [InlineData("UPDATE appearances SET verified_at = NULL", "ck_appearances_verified")]
     [InlineData("UPDATE appearances SET timing_status = 'Unverified'", "ck_appearances_verified")]
     [InlineData("UPDATE recipes SET name = ''", "ck_recipes_name")]
@@ -154,7 +155,7 @@ public sealed class CatalogSchemaTests(CatalogSchemaTests.CatalogDatabase databa
 
             var slug = Value(Slug.Create("sample"));
             var dish = Value(Dish.Create(slug, "Sample dish", DishCategory.Food, slug));
-            var appearance = Value(dish.AddAppearance(series, episode));
+            var appearance = Value(dish.AddAppearance(series, episode, mediaVersion: "Blu-ray"));
             Value(appearance.SetStart(60));
             Value(appearance.VerifyTiming(DateTimeOffset.UtcNow));
 

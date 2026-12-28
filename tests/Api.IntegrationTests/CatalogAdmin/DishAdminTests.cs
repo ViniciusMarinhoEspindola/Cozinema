@@ -238,20 +238,21 @@ public sealed class DishAdminTests(AdminApi api) : IClassFixture<AdminApi>
         await using (var context = api.CreateContext())
         {
             var scene = await context.Set<Appearance>().SingleAsync(scene => scene.DishId == id, Cancellation);
-            Assert.True(scene.SetStart(60).IsSuccess);
+            var used = await context.Titles.SingleAsync(used => used.Id == title.Id, Cancellation);
+            Assert.True(scene.Change(used, null, null, "Blu-ray", 60).IsSuccess);
             Assert.True(scene.VerifyTiming(DateTimeOffset.UtcNow).IsSuccess);
             await context.SaveChangesAsync(Cancellation);
         }
 
         var verified = (await admin.GetAsync($"/dishes/{id}"))["appearances"][0];
         var described = (await admin.PutAsync(
-            PathOf(verified), VersionOf(verified), Scene(title.Id, scene: "New text", startsAtSeconds: 60)))
+            PathOf(verified), VersionOf(verified), Scene(title.Id, scene: "New text", mediaVersion: "Blu-ray", startsAtSeconds: 60)))
             .ShouldBe(HttpStatusCode.OK)["appearances"][0];
         Assert.Equal("Verified", described.GetProperty("timingStatus").GetString());
         Assert.Equal(60, (await PublicSceneAsync()).GetProperty("startsAtSeconds").GetInt32());
 
         var moved = (await admin.PutAsync(
-            PathOf(described), VersionOf(described), Scene(title.Id, scene: "New text", startsAtSeconds: 61)))
+            PathOf(described), VersionOf(described), Scene(title.Id, scene: "New text", mediaVersion: "Blu-ray", startsAtSeconds: 61)))
             .ShouldBe(HttpStatusCode.OK)["appearances"][0];
         Assert.Equal("Unverified", moved.GetProperty("timingStatus").GetString());
         Assert.Equal(JsonValueKind.Null, moved.GetProperty("verifiedAt").ValueKind);

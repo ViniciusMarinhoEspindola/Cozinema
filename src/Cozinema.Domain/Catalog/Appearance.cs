@@ -63,6 +63,12 @@ public sealed class Appearance
             return new DomainError("appearance.starts_at_seconds.required", "There is no time to verify.");
         }
 
+        if (MediaVersion is null)
+        {
+            return new DomainError(
+                "appearance.media_version.required", "The time is only true for one version of the video.");
+        }
+
         TimingStatus = TimingStatus.Verified;
 
         // The database only stores UTC.
