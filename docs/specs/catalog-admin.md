@@ -155,6 +155,7 @@ Além dos erros de [contas](accounts.md#como-falha):
 | O que provar | Tipo |
 | --- | --- |
 | Visitante, membro e administrador em cada rota | Integração |
+| Visitante vai ao login e membro não tem acesso, em cada tela de `/admin` | Navegador |
 | Edição de receita no ar não aparece na página, no prato nem na busca até publicar | Integração |
 | Publicar troca o conteúdo e mantém o id. Descartar não muda nada no ar | Integração |
 | Duas aberturas simultâneas geram um só rascunho, garantido também pelo banco | Integração |
@@ -167,7 +168,7 @@ Além dos erros de [contas](accounts.md#como-falha):
 | Duas edições do mesmo item: a segunda recebe 409 | Integração |
 | Salvar de novo, apagar logo depois de salvar ou conferir o minuto enquanto digita não gera conflito com a própria mudança | Navegador |
 | Cena idêntica a outra do prato é recusada ao adicionar e ao mudar | Unidade, integração e navegador |
-| Criar obra, prato, cena e receita, publicar e achar no site | Navegador |
+| Criar obra, prato, cena e receita, publicar, achar no site, mudar e arquivar, só pelas telas | Navegador |
 | Prévia antiga não publica o que não foi visto | Navegador |
 | Mover e remover linhas mantém o que foi digitado em cada uma | Navegador |
 | Telas de administração sem violação no axe, nos dois temas | Navegador |
