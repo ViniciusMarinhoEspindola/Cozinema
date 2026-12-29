@@ -9,11 +9,7 @@ import { Unavailable } from "@/components/ui/unavailable";
 import { CookLink, signSteps } from "@/features/cook";
 import { DishIllustration, getIllustration, shareImage } from "@/features/dish";
 import {
-  AlcoholWarning,
-  Allergens,
-  difficultyLabels,
-  formatTimer,
-  Ingredients,
+  RecipeBody,
   RecipeStructuredData,
   SceneTimes,
 } from "@/features/recipe";
@@ -93,39 +89,15 @@ async function RecipeContent({
         </div>
       </div>
       <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
-        <dl className="flex flex-wrap gap-x-8 gap-y-2">
-          <Fact name="Preparo" value={`${recipe.minutes} min`} />
-          <Fact
-            name="Dificuldade"
-            value={difficultyLabels[recipe.difficulty]}
-          />
-          <Fact name="Passos" value={String(recipe.steps.length)} />
-        </dl>
-        {recipe.containsAlcohol && <AlcoholWarning />}
-        {/* No loading state: most dishes have no time to show. */}
-        <Suspense fallback={null}>
-          <Scenes dish={recipe.dish.slug} recipeMinutes={recipe.minutes} />
-        </Suspense>
-        <Ingredients
-          ingredients={recipe.ingredients}
-          originalServings={recipe.servings}
+        <RecipeBody
+          recipe={recipe}
+          scenes={
+            // No loading state: most dishes have no time to show.
+            <Suspense fallback={null}>
+              <Scenes dish={recipe.dish.slug} recipeMinutes={recipe.minutes} />
+            </Suspense>
+          }
         />
-        <Allergens recipe={recipe} />
-        <section>
-          <h2 className="mb-2 text-2xl">Preparo</h2>
-          <ol className="list-decimal pl-6 marker:font-bold">
-            {recipe.steps.map((step, index) => (
-              <li key={index} className="py-2 pl-1">
-                {step.text}
-                {step.timerSeconds !== null && (
-                  <span className="block text-sm text-muted">
-                    Timer: {formatTimer(step.timerSeconds)}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ol>
-        </section>
         <div className="sticky bottom-0 bg-canvas pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <CookLink recipeId={recipe.id} signature={signSteps(recipe.steps)} />
         </div>
@@ -149,15 +121,6 @@ async function Scenes({
       appearances={result.data.appearances}
       recipeMinutes={recipeMinutes}
     />
-  );
-}
-
-function Fact({ name, value }: { name: string; value: string }) {
-  return (
-    <div className="flex flex-col-reverse">
-      <dt className="text-sm text-muted">{name}</dt>
-      <dd className="text-lg font-bold">{value}</dd>
-    </div>
   );
 }
 
