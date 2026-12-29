@@ -3,13 +3,16 @@ import { formatQuantityInput, parseQuantity, readRecipe } from "./recipe-data";
 
 test.each([
   ["1,5", 1.5],
-  ["0.333", 0.333],
+  ["0,333", 0.333],
+  ["1.5", 1.5],
   ["999999,999", 999999.999],
   ["0", null],
   ["1,2345", null],
   ["-1", null],
   ["1/2", null],
   ["1.000,5", null],
+  ["1.500", null],
+  ["0.333", null],
 ])("the quantity %s is %s", (text, quantity) => {
   expect(parseQuantity(text)).toBe(quantity);
 });
