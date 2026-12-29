@@ -50,15 +50,53 @@ async function publishRecipe(page: Page, dishId: string, suffix: string) {
   );
 }
 
-/** Keeps the page as it was after a save, as in a slow connection, until the answer is called. */
+/** As in a slow connection, until the answer is called. */
+async function hold(page: Page, method: string, address: string) {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route(address, async (route) => {
+    if (route.request().method() === method) await released;
+    await route.fallback();
+  });
+  return release;
+}
+
+/** Keeps the page as it was after a save. */
 async function holdRefresh(page: Page) {
   let release = () => {};
   const released = new Promise<void>((resolve) => (release = resolve));
   await page.route("**/admin/**", async (route) => {
     if (route.request().headers()["rsc"]) await released;
-    await route.continue();
+    await route.fallback();
   });
   return release;
+}
+
+/** The API saves it, and the connection ends before the answer. */
+async function loseAnswer(page: Page, method: string, address: string) {
+  await page.route(
+    address,
+    async (route) => {
+      expect(route.request().method()).toBe(method);
+      await route.fetch();
+      await route.abort();
+    },
+    { times: 1 },
+  );
+}
+
+/** The API cannot read a status that does not exist, so it only fails for this dish, which needs a scene. */
+function breakDish(id: string) {
+  sql(
+    `ALTER TABLE appearances DROP CONSTRAINT IF EXISTS ck_appearances_timing_status;
+    UPDATE appearances SET timing_status = 'Broken' WHERE dish_id = '${id}'`,
+  );
+}
+
+function repairDish(id: string) {
+  sql(
+    `UPDATE appearances SET timing_status = 'Unverified' WHERE dish_id = '${id}'`,
+  );
 }
 
 test("saving again before the page is updated is not a conflict", async ({
@@ -247,15 +285,7 @@ test("trying again after a lost answer does not repeat the scene", async ({
   await field(page, "Obra").fill("obra perdida");
   await page.getByRole("button", { name: "Obra Perdida" }).click();
 
-  // The API saves it, and the connection ends before the answer.
-  await page.route(
-    "**/appearances",
-    async (route) => {
-      await route.fetch();
-      await route.abort();
-    },
-    { times: 1 },
-  );
+  await loseAnswer(page, "POST", "**/appearances");
   const save = page.getByRole("button", { name: "Adicionar", exact: true });
   await save.click();
   await expect(page.getByText("O Cozinema não respondeu agora")).toBeVisible();
@@ -318,19 +348,22 @@ test("what was typed stays when the page cannot be loaded again", async ({
   const release = await holdRefresh(page);
   await page.getByRole("button", { name: "Adicionar", exact: true }).click();
   await expect(page.getByText("Cena adicionada.")).toBeVisible();
-  // The API cannot read a status that does not exist, and it only fails for this dish.
-  const ofDish = `WHERE dish_id = '${id}'`;
-  sql(
-    `ALTER TABLE appearances DROP CONSTRAINT IF EXISTS ck_appearances_timing_status;
-    UPDATE appearances SET timing_status = 'Broken' ${ofDish}`,
-  );
+  breakDish(id);
   release();
   await expect(
     page.getByText("Não foi possível atualizar esta página"),
   ).toBeVisible();
   await expect(field(page, "Nome")).toHaveValue("Ainda digitando");
 
-  sql(`UPDATE appearances SET timing_status = 'Unverified' ${ofDish}`);
+  // The session ended too.
+  const cookies = await page.context().cookies();
+  await page.context().clearCookies();
+  await page.getByRole("button", { name: "Atualizar" }).click();
+  await expect(page.getByText("Sua sessão terminou.")).toBeVisible();
+  await expect(field(page, "Nome")).toHaveValue("Ainda digitando");
+  await page.context().addCookies(cookies);
+
+  repairDish(id);
   await page.getByRole("button", { name: "Atualizar" }).click();
   await expect(page.getByText("Sem minuto")).toBeVisible();
   await expect(
@@ -387,12 +420,7 @@ test("leaving while an item is created does not bring the person back", async ({
   await page.goto("/admin/obras/nova");
   await field(page, "Nome").fill("Obra Demorada");
   await field(page, "Filme").check();
-  let release = () => {};
-  const released = new Promise<void>((resolve) => (release = resolve));
-  await page.route("**/api/v1/admin/titles", async (route) => {
-    await released;
-    await route.continue();
-  });
+  const release = await hold(page, "POST", "**/api/v1/admin/titles");
   await page.getByRole("button", { name: "Criar obra" }).click();
   await page.getByRole("link", { name: "Obras" }).click();
   await expect(page.getByRole("dialog")).toContainText(
@@ -439,4 +467,153 @@ test("an address refused because the dish went to the site goes back", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Prato Já Publicado",
   );
+});
+
+test("leaving while an item is deleted does not bring the person back", async ({
+  page,
+}) => {
+  await signInAsAdmin(page, "edits-gone");
+  const { id } = await add(
+    page,
+    "titles",
+    title("Obra Apagada", "obra-apagada"),
+  );
+  await page.goto(`/admin/obras/${id}`);
+  const release = await hold(page, "DELETE", "**/api/v1/admin/titles/**");
+  await page.getByRole("button", { name: "Apagar obra" }).click();
+  await page.getByRole("button", { name: "Apagar", exact: true }).click();
+  await page.getByRole("link", { name: "Ingredientes" }).click();
+  await page.getByRole("link", { name: "Novo ingrediente" }).click();
+  await field(page, "Nome").fill("Ainda digitando");
+
+  // What comes after the answer is a new version of a page: this one, or the one the person was taken to.
+  const loaded = page.waitForResponse(
+    (response) =>
+      response.request().headers()["next-router-prefetch"] === undefined &&
+      response.request().headers()["rsc"] !== undefined,
+  );
+  release();
+  await (await loaded).finished();
+  await field(page, "soja").check();
+  await expect(page).toHaveURL(/\/admin\/ingredientes\/novo$/);
+  await expect(field(page, "Nome")).toHaveValue("Ainda digitando");
+});
+
+test("discarding a form that is behind does not undo the last save", async ({
+  page,
+}) => {
+  await signInAsAdmin(page, "edits-behind");
+  const { id: titleId } = await add(
+    page,
+    "titles",
+    title("Obra Atrasada", "obra-atrasada"),
+  );
+  const { id } = await add(
+    page,
+    "dishes",
+    dish("Prato Atrasado", "prato-atrasado"),
+  );
+  await add(page, `dishes/${id}/appearances`, scene(titleId));
+  await page.goto("/admin/pratos?q=atrasado");
+  await page.getByRole("link", { name: "Prato Atrasado" }).click();
+  const name = field(page, "Nome");
+  const terms = field(page, "Outras palavras para a busca (opcional)");
+  const save = page.getByRole("button", { name: "Salvar", exact: true });
+
+  const release = await holdRefresh(page);
+  await name.fill("Prato em Dia");
+  await save.click();
+  await expect(page.getByText("Salvo.", { exact: true })).toBeVisible();
+  breakDish(id);
+  release();
+  await expect(
+    page.getByText("Não foi possível atualizar esta página"),
+  ).toBeVisible();
+  await terms.fill("descartado");
+  await page.getByRole("link", { name: "Obras" }).click();
+  await page.getByRole("button", { name: "Sair sem salvar" }).click();
+  await expect(page).toHaveURL(/\/admin\/obras$/);
+  await page.goBack();
+  await expect(name).toHaveValue("Prato Atrasado");
+
+  await terms.fill("outra palavra");
+  repairDish(id);
+  await save.click();
+  await expect(page.getByText("Este item mudou")).toBeFocused();
+  await page.getByRole("button", { name: "Recarregar" }).click();
+  await expect(name).toHaveValue("Prato em Dia");
+  await terms.fill("outra palavra");
+  await save.click();
+  await expect(page.getByText("Salvo.", { exact: true })).toBeVisible();
+});
+
+test("after a lost answer, nobody else is blamed and the list is up to date", async ({
+  page,
+}) => {
+  await signInAsAdmin(page, "edits-unanswered");
+  const { id } = await add(
+    page,
+    "titles",
+    title("Série sem Resposta", "serie-sem-resposta", "Series"),
+  );
+  await page.goto(`/admin/obras/${id}`);
+  await page.getByText("Adicionar episódio").click();
+  await field(page, "Temporada").fill("1");
+  await field(page, "Episódio").fill("5");
+  await loseAnswer(page, "POST", "**/episodes");
+  const create = page.getByRole("button", { name: "Adicionar", exact: true });
+  await create.click();
+  await expect(page.getByText("O Cozinema não respondeu agora")).toBeVisible();
+  await create.click();
+  await expect(
+    page.getByText("Esta temporada já tem este episódio."),
+  ).toBeVisible();
+  await expect(page.getByText("T1 E5", { exact: true })).toBeVisible();
+
+  await field(page, "Nome").fill("Série com Resposta");
+  await loseAnswer(page, "PUT", "**/api/v1/admin/titles/**");
+  const save = page.getByRole("button", { name: "Salvar", exact: true });
+  await save.click();
+  await expect(page.getByText("O Cozinema não respondeu agora")).toBeVisible();
+  await save.click();
+  await expect(
+    page.getByText("pode ter sido pela sua tentativa anterior"),
+  ).toBeFocused();
+  await page.getByRole("button", { name: "Recarregar" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Série com Resposta",
+  );
+});
+
+test("a link followed while saving is not forgotten when the save ends", async ({
+  page,
+}) => {
+  await signInAsAdmin(page, "edits-link");
+  const { id } = await add(
+    page,
+    "titles",
+    title("Obra do Link", "obra-do-link"),
+  );
+  await page.goto(`/admin/obras/${id}`);
+  await field(page, "Nome").fill("Obra Salva no Link");
+  let release = await hold(page, "PUT", "**/api/v1/admin/titles/**");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await page.getByRole("link", { name: "Pratos" }).click();
+  await expect(page.getByRole("dialog")).toContainText("sendo salvo agora");
+  release();
+  await expect(page).toHaveURL(/\/admin\/pratos$/);
+
+  // Not to the new item either.
+  await page.goto("/admin/obras/nova");
+  await field(page, "Nome").fill("Obra Criada no Link");
+  await field(page, "Filme").check();
+  release = await hold(page, "POST", "**/api/v1/admin/titles");
+  await page.getByRole("button", { name: "Criar obra" }).click();
+  await page.getByRole("link", { name: "Obras" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  release();
+  await expect(
+    page.getByRole("link", { name: "Obra Criada no Link" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/obras$/);
 });

@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { write } from "@/lib/api/browser";
 import { useVersions } from "./item-page";
 import { describeRefusal, FAILED } from "./refusals";
+import { useExits } from "./use-exits";
 
 /** A button that asks before doing something to the item as the person is seeing it. */
 export function ConfirmAction<T>({
@@ -47,17 +48,26 @@ export function ConfirmAction<T>({
   const router = useRouter();
   const versions = useVersions(item);
   const waiting = onlyAsSeen && versions.latest(version) !== version;
+  const exits = useExits();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   async function run() {
+    const exitsBefore = exits.current;
     const latest = versions.latest(version);
     setAsking(false);
     setBusy(true);
     setError("");
     const result = await write<T>(method, `${item}${action}?version=${latest}`);
     setBusy(false);
+    if (result.status === "ok")
+      versions.move(latest, savedVersion?.(result.data));
+    if (exits.current !== exitsBefore) {
+      // Where the person is now may show this item.
+      router.refresh();
+      return;
+    }
     if (result.status === "refused") {
       setError(refusals[result.code] ?? describeRefusal(result.code));
       // Shows what changed, so trying again is a decision about what is there now.
@@ -69,7 +79,6 @@ export function ConfirmAction<T>({
     } else if (goTo) {
       router.push(goTo);
     } else {
-      versions.move(latest, savedVersion?.(result.data));
       router.refresh();
     }
   }

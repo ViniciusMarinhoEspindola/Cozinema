@@ -11,6 +11,10 @@ test("a visitor signs in and comes back, and a member has no access", async ({
   await page.goto("/admin/pratos");
   await expect(page).toHaveURL(/\/entrar\?de=%2Fadmin%2Fpratos$/);
 
+  const item = "/admin/pratos/00000000-0000-7000-8000-000000000000";
+  await page.goto(item);
+  await expect(page).toHaveURL(`/entrar?de=${encodeURIComponent(item)}`);
+
   await signIn(page, "admin-member");
   for (const section of sections) {
     await page.goto(section);
@@ -291,7 +295,9 @@ test("when someone else saved first, nothing typed is lost", async ({
   const original = field(page, "Nome original (opcional)");
   await original.fill("Mine");
   await page.getByRole("button", { name: "Salvar" }).click();
-  await expect(page.getByText("Outra pessoa mudou este item")).toBeFocused();
+  await expect(
+    page.getByText("Este item mudou depois que você o abriu"),
+  ).toBeFocused();
   await expect(original).toHaveValue("Mine");
   await page.getByRole("button", { name: "Recarregar" }).click();
   await expect(original).toHaveValue("From the other");

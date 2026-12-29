@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { signInHref } from "@/features/account";
 import {
   AdminContent,
   AdminProblem,
@@ -30,14 +31,17 @@ async function Content({
 }: Pick<PageProps<"/admin/pratos/[id]">, "params">) {
   const { id } = await params;
   const result = await getAdminItem("dishes", id);
-  if (result.status === "unavailable")
-    return <ItemPage key={id}>{null}</ItemPage>;
+  const path = `/admin/pratos/${id}`;
+  if (result.status === "unavailable" || result.status === "signed-out")
+    return (
+      <ItemPage key={id} signIn={signInHref(path)} problem={result.status} />
+    );
   if (result.status !== "ok")
-    return <AdminProblem status={result.status} path={`/admin/pratos/${id}`} />;
+    return <AdminProblem status={result.status} path={path} />;
 
   const dish = result.data;
   return (
-    <ItemPage key={id}>
+    <ItemPage key={id} signIn={signInHref(path)}>
       <h1 className="mb-5 text-4xl">{dish.name}</h1>
       {dish.isVisible && <SiteLink href={`/pratos/${dish.slug}`} />}
       <DishForm dish={dish} />

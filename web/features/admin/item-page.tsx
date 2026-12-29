@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { redirect, useRouter } from "next/navigation";
 import {
   createContext,
   type ReactNode,
@@ -8,7 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonAnchor } from "@/components/ui/button";
 import { Unavailable } from "@/components/ui/unavailable";
 
 /** By the address of each item, which version came after which, when it was this person who changed it. */
@@ -42,14 +42,19 @@ export function useVersions(item: string) {
 
 /** Page of one item. When it cannot be loaded again, what was there stays, with what was typed. */
 export function ItemPage({
-  children,
+  signIn,
+  problem,
+  children = null,
 }: {
-  /** Null when the API did not answer. */
-  children: ReactNode | null;
+  /** Address of the login that comes back to this page. */
+  signIn: string;
+  /** Why there is no content. */
+  problem?: "unavailable" | "signed-out";
+  children?: ReactNode;
 }) {
   const router = useRouter();
   const [kept, setKept] = useState(children);
-  if (children !== null && kept !== children) setKept(children);
+  if (!problem && kept !== children) setKept(children);
 
   const [moves, setMoves] = useState<Moves>({});
   const versions = useMemo(
@@ -66,18 +71,27 @@ export function ItemPage({
     [moves],
   );
 
-  if (kept === null) return <Unavailable />;
+  if (kept === null) {
+    if (problem === "signed-out") redirect(signIn);
+    return <Unavailable />;
+  }
   return (
     <VersionsContext value={versions}>
-      {children === null && (
+      {problem && (
         <div
           role="alert"
           className="mb-6 flex flex-col items-start gap-3 rounded-card bg-surface p-4"
         >
           <p>
-            Não foi possível atualizar esta página. O que você digitou continua
-            aqui.
+            {problem === "signed-out"
+              ? "Sua sessão terminou. O que você digitou continua aqui. Entre de novo em outra aba e atualize."
+              : "Não foi possível atualizar esta página. O que você digitou continua aqui."}
           </p>
+          {problem === "signed-out" && (
+            <ButtonAnchor variant="secondary" href="/entrar" target="_blank">
+              Entrar em outra aba
+            </ButtonAnchor>
+          )}
           <Button variant="secondary" onClick={() => router.refresh()}>
             Atualizar
           </Button>

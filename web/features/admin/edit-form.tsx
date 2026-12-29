@@ -13,9 +13,10 @@ import {
 } from "react";
 import { Button, ButtonAnchor } from "@/components/ui/button";
 import { write } from "@/lib/api/browser";
-import { describeRefusal, FAILED } from "./refusals";
+import { describeRefusal, FAILED, MAYBE_SAVED } from "./refusals";
 import { useVersions } from "./item-page";
-import { UnsavedGuard } from "./unsaved-guard";
+import { useUnsaved } from "./unsaved-changes";
+import { useExits } from "./use-exits";
 
 /** "invalid" breaks the rule of the field, and "refused" is right but not allowed now. */
 export type FieldProblem = "invalid" | "refused" | "taken";
@@ -82,19 +83,31 @@ export function EditForm<T>({
   // Version that the fields started from.
   const [shown, setShown] = useState(version);
   const versions = useVersions(path);
+  const isBehind =
+    version !== undefined && versions.latest(version) !== version;
+  // The fields started from a page without what this person saved last, because it could not be loaded again.
+  // Then a save is a conflict: it would undo the last one.
+  const [outdated, setOutdated] = useState(isBehind);
   if (
     version !== undefined &&
     shown !== version &&
     // One that this person already replaced is not news.
-    versions.latest(version) === version &&
+    !isBehind &&
     !dirty &&
     !busy
-  )
+  ) {
     setShown(version);
+    setOutdated(false);
+  }
+  // The last try to save had no answer.
+  const [unanswered, setUnanswered] = useState(false);
 
-  // To know, when an answer arrives, if the person discarded the form or went to another page before it.
+  // To know, when an answer arrives, if the person discarded the form before it.
   const discards = useRef(0);
-  const exits = useRef(0);
+  const exits = useExits();
+  const isLeaving = useUnsaved(
+    dirty ? { saving: busy, discard: startAgain } : null,
+  );
 
   const moment = feedback?.moment;
   useEffect(() => {
@@ -106,13 +119,7 @@ export function EditForm<T>({
   }, [moment]);
 
   // Next.js keeps the page when the person leaves, and an old message would be there on the way back.
-  useLayoutEffect(
-    () => () => {
-      exits.current += 1;
-      setFeedback(null);
-    },
-    [],
-  );
+  useLayoutEffect(() => () => setFeedback(null), []);
 
   function show(news: Feedback) {
     setFeedback({ ...news, moment: {} });
@@ -138,6 +145,8 @@ export function EditForm<T>({
     discards.current += 1;
     setDirty(false);
     setFeedback(null);
+    setUnanswered(false);
+    setOutdated(isBehind);
     setRound((current) => current + 1);
   }
 
@@ -156,22 +165,24 @@ export function EditForm<T>({
     }
 
     const [discardsBefore, exitsBefore] = [discards.current, exits.current];
+    const replaces =
+      shown === undefined || outdated ? shown : versions.latest(shown);
     setBusy(true);
     const result = await write<T>(
-      shown === undefined ? "POST" : "PUT",
-      shown === undefined ? path : `${path}?version=${versions.latest(shown)}`,
+      replaces === undefined ? "POST" : "PUT",
+      replaces === undefined ? path : `${path}?version=${replaces}`,
       input.body,
     );
     setBusy(false);
     const discarded = discards.current !== discardsBefore;
     const left = discarded || exits.current !== exitsBefore;
     if (result.status === "ok") {
-      if (shown !== undefined)
-        versions.move(versions.latest(shown), savedVersion?.(result.data));
+      if (replaces !== undefined)
+        versions.move(replaces, savedVersion?.(result.data));
       // What is there now was typed after.
       if (!discarded) {
         setDirty(false);
-        if (shown === undefined) setRound((current) => current + 1);
+        if (replaces === undefined) setRound((current) => current + 1);
       }
     }
     if (left) {
@@ -179,18 +190,23 @@ export function EditForm<T>({
       router.refresh();
       return;
     }
+    setUnanswered(result.status === "failed");
     switch (result.status) {
       case "ok":
         show({ text: savedText, fields: {} });
-        if (onSaved) onSaved(result.data);
+        if (onSaved && !isLeaving()) onSaved(result.data);
         else router.refresh();
         return;
       case "refused":
-        show(refusal(result.code, result.fields, takenField));
+        show({
+          ...refusal(result.code, result.fields, takenField),
+          ...(unanswered &&
+            result.code === "edit_conflict" && { text: MAYBE_SAVED }),
+        });
         // The page is behind: it does not show the equal item, which may be of an attempt whose answer was lost,
         // or what made the change not allowed.
         if (
-          (result.code === "already_exists" && !takenField) ||
+          (result.code === "already_exists" && !onSaved) ||
           result.code === "invalid_state"
         )
           router.refresh();
@@ -249,7 +265,6 @@ export function EditForm<T>({
           )}
         </div>
       )}
-      {dirty && <UnsavedGuard onDiscard={startAgain} saving={busy} />}
     </div>
   );
 }
