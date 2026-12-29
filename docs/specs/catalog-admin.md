@@ -115,16 +115,22 @@ Todas em `/api/v1/admin`.
 - O endereço é sugerido a partir do nome.
 - Obra é escolhida por busca, sem carregar a lista inteira. Tipo e ano diferenciam as de mesmo nome.
 - O minuto é digitado como `62:30` ou `1:02:30`. A conferência fica na cena, espera a página mostrar o que acabou de ser salvo, pede confirmação e vale para o que está salvo, não para o que está sendo digitado.
+- **Receita:** a página mostra a situação e, com rascunho aberto, o formulário. "Salvar rascunho" nunca muda o site, e o aviso depois de salvar diz isso.
+- Ingredientes e passos são linhas que podem subir, descer e sair, também só com teclado. O erro aparece na linha certa.
+- A quantidade aceita vírgula, e o timer é digitado como `8:00`. Dizer se a receita leva álcool é obrigatório, sem resposta marcada de início.
+- A prévia usa o mesmo componente da página pública e mostra o que está salvo. Publicar só existe nela. Se o rascunho mudou, ela é atualizada, e é preciso confirmar de novo.
 - `/conta` leva o administrador a `/admin`.
 
 | Endereço | Mostra |
 | --- | --- |
-| `/admin` | Início da administração |
-| `/admin/obras`, `/admin/ingredientes`, `/admin/pratos` | Lista com busca e paginação |
-| `/admin/obras/nova`, `/admin/ingredientes/novo`, `/admin/pratos/novo` | Criação |
+| `/admin` | Rascunhos abertos, do mais antigo ao mais novo, e as seções |
+| `/admin/obras`, `/admin/ingredientes`, `/admin/pratos`, `/admin/receitas` | Lista com busca e paginação. A de receitas filtra as que têm rascunho, em `?rascunho=sim` |
+| `/admin/obras/nova`, `/admin/ingredientes/novo`, `/admin/pratos/novo`, `/admin/receitas/nova` | Criação |
 | `/admin/obras/{id}` | Obra e seus episódios |
 | `/admin/ingredientes/{id}` | Ingrediente e seus alérgenos |
 | `/admin/pratos/{id}` | Prato, suas cenas e a conferência do minuto |
+| `/admin/receitas/{id}` | Situação, rascunho, descartar e arquivar |
+| `/admin/receitas/{id}/previa` | Prévia do rascunho e publicar |
 
 ## Como falha
 
@@ -162,6 +168,8 @@ Além dos erros de [contas](accounts.md#como-falha):
 | Salvar de novo, apagar logo depois de salvar ou conferir o minuto enquanto digita não gera conflito com a própria mudança | Navegador |
 | Cena idêntica a outra do prato é recusada ao adicionar e ao mudar | Unidade, integração e navegador |
 | Criar obra, prato, cena e receita, publicar e achar no site | Navegador |
+| Prévia antiga não publica o que não foi visto | Navegador |
+| Mover e remover linhas mantém o que foi digitado em cada uma | Navegador |
 | Telas de administração sem violação no axe, nos dois temas | Navegador |
 
 ## Fora do escopo

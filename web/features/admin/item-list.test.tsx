@@ -12,6 +12,9 @@ test("the address keeps the search and the page, and ignores what is invalid", (
   expect(listHref("/admin/obras", { q: "a b", page: 2 })).toBe(
     "/admin/obras?q=a+b&pagina=2",
   );
+  expect(listHref("/admin/receitas", { q: "", page: 2, drafts: true })).toBe(
+    "/admin/receitas?rascunho=sim&pagina=2",
+  );
   expect(listHref("/admin/obras", { q: "", page: 1 })).toBe("/admin/obras");
 });
 

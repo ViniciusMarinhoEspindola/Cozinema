@@ -1,7 +1,7 @@
 import type { components } from "@/lib/api/schema";
 import { ConfirmAction } from "../confirm-action";
 import { Disclosure } from "../disclosure";
-import { formatClock } from "./clock";
+import { formatClock } from "../clock";
 import { SceneForm } from "./scene-form";
 import { Verification } from "./verification";
 

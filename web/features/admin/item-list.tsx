@@ -7,7 +7,14 @@ import { Panel } from "@/components/ui/panel";
 import type { PagedList } from "@/lib/api/client";
 import { firstValue, parsePage, type SearchParams } from "@/lib/page-param";
 
-export type ListAddress = { q: string; page: number };
+export type ListAddress = {
+  q: string;
+  page: number;
+  /** Only recipes with changes that are not on the site. */
+  drafts?: boolean;
+};
+
+export const DRAFTS_PARAM = { name: "rascunho", value: "sim" };
 
 const MAX_TEXT = 100;
 
@@ -18,9 +25,13 @@ export function parseListAddress(params: SearchParams): ListAddress {
   };
 }
 
-export function listHref(path: string, { q, page }: ListAddress): string {
+export function listHref(
+  path: string,
+  { q, page, drafts }: ListAddress,
+): string {
   const params = new URLSearchParams();
   if (q) params.set("q", q);
+  if (drafts) params.set(DRAFTS_PARAM.name, DRAFTS_PARAM.value);
   if (page > 1) params.set("pagina", String(page));
   return params.size > 0 ? `${path}?${params}` : path;
 }
@@ -30,6 +41,7 @@ export function ItemList<T extends { id: string; name: string }>({
   title,
   path,
   newItem,
+  filters,
   address,
   list,
   describe,
@@ -37,6 +49,7 @@ export function ItemList<T extends { id: string; name: string }>({
   title: string;
   path: string;
   newItem: { href: string; label: string };
+  filters?: ReactNode;
   address: ListAddress;
   list: PagedList<T>;
   describe: (item: T) => ReactNode;
@@ -65,7 +78,15 @@ export function ItemList<T extends { id: string; name: string }>({
         >
           Buscar
         </button>
+        {address.drafts && (
+          <input
+            type="hidden"
+            name={DRAFTS_PARAM.name}
+            value={DRAFTS_PARAM.value}
+          />
+        )}
       </Form>
+      {filters}
       {list.items.length === 0 ? (
         <Panel>
           <h2 className="text-2xl">Nada encontrado</h2>

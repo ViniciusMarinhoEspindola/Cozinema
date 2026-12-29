@@ -7,6 +7,7 @@ const sections = [
   { href: "/admin/obras", label: "Obras" },
   { href: "/admin/ingredientes", label: "Ingredientes" },
   { href: "/admin/pratos", label: "Pratos" },
+  { href: "/admin/receitas", label: "Receitas" },
 ];
 
 export function AdminNav() {
