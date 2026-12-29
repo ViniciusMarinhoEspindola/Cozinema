@@ -135,6 +135,7 @@ A coluna "Situação" separa o que já é verificado do que passa a valer quando
 | --- | --- | --- |
 | A01 Controle de acesso | Login por padrão, com o acesso de cada rota testado. O que não é público devolve 404 | Em vigor |
 | A01 Controle de acesso | O dado pessoal é buscado pelo id da sessão, nunca por um id recebido | Em vigor |
+| A01 Controle de acesso | Só administrador muda o catálogo. Visitante e membro são recusados em cada rota da API e em cada tela de `/admin` | Em vigor |
 | A02 Configuração insegura | Contêineres sem root e portas locais só em `127.0.0.1` | Em vigor |
 | A02 Configuração insegura | A API usa um usuário do banco sem permissão de alterar o esquema e não recebe a credencial do dono | Em vigor |
 | A02 Configuração insegura | CSP, HSTS e CORS restrito | Antes da publicação |
@@ -144,6 +145,7 @@ A coluna "Situação" separa o que já é verificado do que passa a valer quando
 | A05 Injeção | Lint recusa `dangerouslySetInnerHTML` | Em vigor |
 | A05 Injeção | Consultas parametrizadas e teste com entrada maliciosa | Em vigor |
 | A06 Desenho inseguro | Limite de tamanho e de frequência na escrita | Em vigor |
+| A06 Desenho inseguro | Receita só entra ou muda no site quando o rascunho é publicado, na versão que o administrador viu. Rascunho nunca sai pela API pública | Em vigor |
 | A07 Autenticação | Fluxo do [ADR 0005](adr/0005-google-login.md), testado com um Google falso, e proteção contra CSRF do [ADR 0009](adr/0009-browser-api-access.md) | Em vigor |
 | A08 Integridade | Mudanças na `main` só por pull request, com CI e CodeQL obrigatórios, inclusive para administrador | Em vigor |
 | A09 Registro e alertas | Login, falha de login e permissão negada vão para o log, só com o id da conta | Em vigor |
