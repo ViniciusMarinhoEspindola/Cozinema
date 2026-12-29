@@ -81,7 +81,7 @@ test("creates a recipe, sees the preview and publishes it", async ({
   await ingredient
     .getByRole("button", { name: "Creme da sopa criada" })
     .click();
-  await ingredient.getByLabel("Quantidade (opcional)").fill("muito");
+  await ingredient.getByLabel("Quantidade (opcional)").fill("1.500");
   await button(page, "Adicionar passo").click();
   const step = line(page, "Passo 1");
   await expect(step.getByLabel("O que fazer")).toBeFocused();
@@ -90,7 +90,7 @@ test("creates a recipe, sees the preview and publishes it", async ({
   await button(page, "Salvar rascunho").click();
   const quantity = ingredient.getByLabel("Quantidade (opcional)");
   await expect(quantity).toBeFocused();
-  await expect(quantity).toHaveAccessibleDescription(/como 1,5/);
+  await expect(quantity).toHaveAccessibleDescription(/sem ponto de milhar/);
   await quantity.fill("1,5");
   await ingredient.getByLabel("Unidade (opcional)").selectOption("xícara");
   await ingredient.getByLabel("Detalhe (opcional)").fill("fresco");

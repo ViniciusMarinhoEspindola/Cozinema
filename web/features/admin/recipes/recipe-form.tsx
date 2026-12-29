@@ -220,7 +220,7 @@ function IngredientLine({
           defaultValue={formatQuantityInput(line?.quantity ?? null)}
           inputMode="decimal"
           autoComplete="off"
-          rule="Use um número maior que zero, como 1,5, com até 3 casas, ou deixe vazio."
+          rule="Use um número maior que zero, como 1500 ou 1,5, sem ponto de milhar e com até 3 casas, ou deixe vazio."
         />
         <SelectField
           name={name("unit")}

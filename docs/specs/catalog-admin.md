@@ -117,7 +117,7 @@ Todas em `/api/v1/admin`.
 - O minuto é digitado como `62:30` ou `1:02:30`. A conferência fica na cena, espera a página mostrar o que acabou de ser salvo, pede confirmação e vale para o que está salvo, não para o que está sendo digitado.
 - **Receita:** a página mostra a situação e, com rascunho aberto, o formulário. "Salvar rascunho" nunca muda o site, e o aviso depois de salvar diz isso.
 - Ingredientes e passos são linhas que podem subir, descer e sair, também só com teclado. O erro aparece na linha certa.
-- A quantidade aceita vírgula, e o timer é digitado como `8:00`. Dizer se a receita leva álcool é obrigatório, sem resposta marcada de início.
+- A quantidade aceita vírgula e recusa ponto de milhar, como em `1.500`, e o timer é digitado como `8:00`. Dizer se a receita leva álcool é obrigatório, sem resposta marcada de início.
 - A prévia usa o mesmo componente da página pública e mostra o que está salvo. Publicar só existe nela. Se o rascunho mudou, ela é atualizada, e é preciso confirmar de novo.
 - `/conta` leva o administrador a `/admin`.
 

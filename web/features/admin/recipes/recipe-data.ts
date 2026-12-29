@@ -4,9 +4,12 @@ import { optionalText, textOf } from "../form-data";
 
 type Schemas = components["schemas"];
 
-/** "1,5" as a number. Null when the API would refuse it. */
+/**
+ * "1,5" as a number. Null when the API would refuse it, and for "1.500", which is 1500 for who
+ * writes it in Portuguese and would be saved as 1.5.
+ */
 export function parseQuantity(text: string): number | null {
-  if (!/^\d{1,6}([.,]\d{1,3})?$/.test(text)) return null;
+  if (!/^\d{1,6}(,\d{1,3}|\.\d{1,2})?$/.test(text)) return null;
   return Number(text.replace(",", ".")) || null;
 }
 
