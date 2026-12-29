@@ -3,6 +3,7 @@ import {
   add,
   dish,
   field,
+  holdRefresh,
   publishRecipe,
   scene,
   signInAsAdmin,
@@ -14,7 +15,7 @@ async function addDish(page: Page, name: string, slug: string) {
   const { id: titleId } = await add(
     page,
     "titles",
-    title(`Obra de ${name}`, `obra-${slug}`),
+    title(`${name}: a obra`, `obra-${slug}`),
   );
   const { id } = await add(page, "dishes", dish(name, slug));
   await add(page, `dishes/${id}/appearances`, scene(titleId));
@@ -52,7 +53,9 @@ test("creates a recipe, sees the preview and publishes it", async ({
   await button(page, "Criar rascunho").click();
   await expect(field(page, "Prato")).toBeFocused();
   await field(page, "Prato").fill("sopa criada");
-  await page.getByRole("button", { name: "Sopa Criada Fora do site" }).click();
+  await page
+    .getByRole("button", { name: "Sopa Criada sopa-criada, fora do site" })
+    .click();
   await field(page, "Nome").fill("Do zero");
   await field(page, "Porções").fill("2");
   await field(page, "Minutos de preparo").fill("25");
@@ -190,6 +193,7 @@ test("an old preview does not publish what the person did not see", async ({
   await button(other, "Salvar rascunho").click();
   await expect(other.getByText("O site ainda não mudou")).toBeVisible();
 
+  const release = await holdRefresh(page);
   await button(page, "Publicar").click();
   await page
     .getByRole("dialog")
@@ -198,6 +202,11 @@ test("an old preview does not publish what the person did not see", async ({
   await expect(
     page.getByText("O rascunho mudou depois desta prévia"),
   ).toBeVisible();
+  // The question is about the old preview, so it does not stay for the new one.
+  await button(page, "Publicar").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  release();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Mudada por outra pessoa",
   );
@@ -280,4 +289,64 @@ test("a recipe leaves the site when archived, and a new draft ends when discarde
   await expect(page).toHaveURL(/\/admin\/receitas$/);
   await page.goto(`/admin/receitas/${draft.id}`);
   await expect(page.getByText("Não encontrado").first()).toBeVisible();
+});
+
+test("a refused archiving is explained when the page changes", async ({
+  page,
+}) => {
+  await signInAsAdmin(page, "recipes-refused");
+  const dishId = await addDish(page, "Sopa Recusada", "sopa-recusada");
+  const id = await publishRecipe(page, dishId, "recusada");
+  await page.goto(`/admin/receitas/${id}`);
+  await button(page, "Arquivar receita").click();
+  // Someone else starts to edit it.
+  await add(page, `recipes/${id}/draft`, {});
+  await button(page, "Arquivar").click();
+
+  await expect(button(page, "Descartar rascunho")).toBeVisible();
+  const explanation = page.getByText("publique ou descarte antes");
+  await expect(explanation).toBeVisible();
+  await button(page, "Descartar rascunho").click();
+  await button(page, "Descartar").click();
+  await expect(button(page, "Arquivar receita")).toBeVisible();
+  await expect(explanation).toHaveCount(0);
+});
+
+test("an error that arrives after leaving is not there on the way back", async ({
+  page,
+}) => {
+  await signInAsAdmin(page, "recipes-left");
+  const dishId = await addDish(page, "Sopa Deixada", "sopa-deixada");
+  const id = await publishRecipe(page, dishId, "deixada");
+  await page.goto(`/admin/receitas/${id}`);
+  let fail = () => {};
+  const left = new Promise<void>((resolve) => (fail = resolve));
+  await page.route(`**/api/v1/admin/recipes/${id}/draft`, async (route) => {
+    await left;
+    await route.abort();
+  });
+  const failed = page.waitForEvent("requestfailed", (request) =>
+    request.url().endsWith(`${id}/draft`),
+  );
+
+  await button(page, "Editar").click();
+  await page.getByRole("link", { name: "Início" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  fail();
+  await failed;
+  await page.goBack();
+  await expect(button(page, "Editar")).toBeEnabled();
+  await expect(page.getByText("O Cozinema não respondeu agora")).toHaveCount(0);
+});
+
+test("dishes with the same name are told apart", async ({ page }) => {
+  await signInAsAdmin(page, "recipes-same");
+  for (const slug of ["sopa-igual", "sopa-igual-2"])
+    await add(page, "dishes", dish("Sopa Igual", slug));
+  await page.goto("/admin/receitas/nova");
+  await field(page, "Prato").fill("sopa igual");
+  await page
+    .getByRole("button", { name: "Sopa Igual sopa-igual-2, fora do site" })
+    .click();
+  await expect(line(page, "Prato")).toContainText("sopa-igual-2");
 });

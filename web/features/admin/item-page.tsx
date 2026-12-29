@@ -5,6 +5,7 @@ import {
   createContext,
   type ReactNode,
   useContext,
+  useLayoutEffect,
   useMemo,
   useState,
 } from "react";
@@ -40,6 +41,21 @@ export function useVersions(item: string) {
   };
 }
 
+type Refusal = { item: string; text: string };
+
+const RefusalContext = createContext<{
+  refusal: Refusal | undefined;
+  keepRefusal: (refusal: Refusal | undefined) => void;
+}>({ refusal: undefined, keepRefusal: () => {} });
+
+/**
+ * Why the last action was refused. The page is loaded again after it, and what is there now may not have that
+ * action, so the explanation cannot be only next to the button.
+ */
+export function useRefusal() {
+  return useContext(RefusalContext);
+}
+
 /** Page of one item. When it cannot be loaded again, what was there stays, with what was typed. */
 export function ItemPage({
   signIn,
@@ -71,6 +87,11 @@ export function ItemPage({
     [moves],
   );
 
+  const [refusal, keepRefusal] = useState<Refusal>();
+  const refusals = useMemo(() => ({ refusal, keepRefusal }), [refusal]);
+  // Next.js keeps the page when the person leaves, and an old refusal would be there on the way back.
+  useLayoutEffect(() => () => keepRefusal(undefined), []);
+
   if (kept === null) {
     if (problem === "signed-out") redirect(signIn);
     return <Unavailable />;
@@ -97,7 +118,7 @@ export function ItemPage({
           </Button>
         </div>
       )}
-      {kept}
+      <RefusalContext value={refusals}>{kept}</RefusalContext>
     </VersionsContext>
   );
 }

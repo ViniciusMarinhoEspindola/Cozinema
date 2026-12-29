@@ -169,8 +169,13 @@ export function RecipeForm({
   );
 }
 
+/** The name can be the same in two dishes, and the slug cannot. */
+function describeDish({ slug, isVisible }: Schemas["AdminDishItem"]) {
+  return `${slug}, ${isVisible ? "no site" : "fora do site"}`;
+}
+
 function DishPicker() {
-  const [dish, setDish] = useState<{ id: string; name: string } | null>(null);
+  const [dish, setDish] = useState<Schemas["AdminDishItem"] | null>(null);
   return (
     <ItemPicker<Schemas["AdminDishItem"]>
       name="dishId"
@@ -179,8 +184,9 @@ function DishPicker() {
       rule="Busque e escolha o prato."
       refusedChoice="Este prato não pode ser usado. Ele pode ter sido apagado. Escolha outro."
       path="/admin/dishes"
-      describe={({ isVisible }) => (isVisible ? "No site" : "Fora do site")}
+      describe={describeDish}
       selected={dish}
+      selectedDetail={dish ? describeDish(dish) : ""}
       onSelect={setDish}
     />
   );
