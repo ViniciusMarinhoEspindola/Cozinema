@@ -118,3 +118,58 @@ export const title = (name: string, slug: string, type = "Movie") => ({
   isAnime: false,
   year: null,
 });
+
+export const dish = (name: string, slug: string) => ({
+  name,
+  slug,
+  category: "Food",
+  illustration: "generic",
+  searchTerms: null,
+});
+
+export const scene = (titleId: string, changes: object = {}) => ({
+  titleId,
+  episodeId: null,
+  scene: null,
+  mediaVersion: null,
+  startsAtSeconds: null,
+  ...changes,
+});
+
+/** With one ingredient and one step. */
+export async function publishRecipe(
+  page: Page,
+  dishId: string,
+  suffix: string,
+) {
+  const ingredient = await add(page, "ingredients", {
+    name: `Ingrediente ${suffix}`,
+    allergens: [],
+    allergensReviewed: true,
+  });
+  const recipe = await add(page, "recipes", {
+    dishId,
+    name: `Receita ${suffix}`,
+    description: null,
+    servings: 1,
+    minutes: 1,
+    difficulty: "Easy",
+    containsAlcohol: false,
+    ingredients: [
+      {
+        ingredientId: ingredient.id,
+        quantity: null,
+        unit: null,
+        note: null,
+        substitute: null,
+      },
+    ],
+    steps: [{ text: "Misture.", timerSeconds: null }],
+  });
+  await add(
+    page,
+    `recipes/${recipe.id}/publish?version=${recipe.draft!.version}`,
+    {},
+  );
+  return recipe.id;
+}
