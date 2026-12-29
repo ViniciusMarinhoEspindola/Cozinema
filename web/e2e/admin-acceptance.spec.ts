@@ -146,7 +146,11 @@ test("a dish goes from nothing to the site, changes and leaves it, only with the
   await expectOffTheSite();
 
   await page.getByRole("link", { name: "Ver a prévia para publicar" }).click();
-  await expect(page.getByText(step)).toBeVisible();
+  await expect(page.getByText("Prévia: ainda não está no site")).toBeVisible();
+  // By role, because the form that was left can still be in the page, hidden, with the same text.
+  await expect(
+    page.getByRole("listitem").filter({ hasText: step }),
+  ).toBeVisible();
   await button(page, "Publicar").click();
   await page
     .getByRole("dialog")
