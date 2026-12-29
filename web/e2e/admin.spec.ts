@@ -3,7 +3,12 @@ import { add, field, signIn, signInAsAdmin, tabTo, title } from "./helpers";
 
 // Each test creates its own items: they run at the same time in the same catalog.
 
-const sections = ["/admin", "/admin/obras", "/admin/ingredientes/novo"];
+const sections = [
+  "/admin",
+  "/admin/receitas",
+  "/admin/obras",
+  "/admin/ingredientes/novo",
+];
 
 test("a visitor signs in and comes back, and a member has no access", async ({
   page,

@@ -1,54 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
-import { add, field, signInAsAdmin, sql, title } from "./helpers";
-
-const dish = (name: string, slug: string) => ({
-  name,
-  slug,
-  category: "Food",
-  illustration: "generic",
-  searchTerms: null,
-});
-
-const scene = (titleId: string, changes: object = {}) => ({
-  titleId,
-  episodeId: null,
-  scene: null,
-  mediaVersion: null,
-  startsAtSeconds: null,
-  ...changes,
-});
-
-async function publishRecipe(page: Page, dishId: string, suffix: string) {
-  const ingredient = await add(page, "ingredients", {
-    name: `Ingrediente ${suffix}`,
-    allergens: [],
-    allergensReviewed: true,
-  });
-  const recipe = await add(page, "recipes", {
-    dishId,
-    name: `Receita ${suffix}`,
-    description: null,
-    servings: 1,
-    minutes: 1,
-    difficulty: "Easy",
-    containsAlcohol: false,
-    ingredients: [
-      {
-        ingredientId: ingredient.id,
-        quantity: null,
-        unit: null,
-        note: null,
-        substitute: null,
-      },
-    ],
-    steps: [{ text: "Misture.", timerSeconds: null }],
-  });
-  await add(
-    page,
-    `recipes/${recipe.id}/publish?version=${recipe.draft!.version}`,
-    {},
-  );
-}
+import {
+  add,
+  dish,
+  field,
+  publishRecipe,
+  scene,
+  signInAsAdmin,
+  sql,
+  title,
+} from "./helpers";
 
 /** As in a slow connection, until the answer is called. */
 async function hold(page: Page, method: string, address: string) {

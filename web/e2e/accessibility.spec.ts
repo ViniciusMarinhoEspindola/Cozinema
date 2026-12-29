@@ -56,6 +56,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       for (const [address, content] of [
         ["/admin", "Pratos, as cenas"],
         ["/admin/obras", "Nova obra"],
+        ["/admin/receitas?rascunho=sim", "Nova receita"],
         ["/admin/pratos?q=nada-com-este-nome", "Nada encontrado"],
         ["/admin/obras/00000000-0000-0000-0000-000000000000", "Não encontrado"],
       ] as const) {
@@ -70,6 +71,13 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.goto("/admin/ingredientes/novo");
       await page.getByRole("button", { name: "Criar ingrediente" }).click();
       await expect(page.getByText("Preencha o nome")).toBeVisible();
+      await expectAccessible(page);
+
+      await page.goto("/admin/receitas/nova");
+      await page.getByRole("button", { name: "Adicionar ingrediente" }).click();
+      await page.getByRole("button", { name: "Adicionar passo" }).click();
+      await page.getByRole("button", { name: "Criar rascunho" }).click();
+      await expect(page.getByText("Busque e escolha o prato")).toBeVisible();
       await expectAccessible(page);
 
       await page.goto("/admin/pratos?q=onigiri");
