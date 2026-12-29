@@ -1,10 +1,15 @@
 import { expect, test } from "@playwright/test";
 import {
+  add,
+  dish,
   expectAccessible,
   openRecipe,
+  publishRecipe,
+  scene,
   signIn,
   signInAsAdmin,
   startCooking,
+  title,
 } from "./helpers";
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -52,11 +57,15 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
 
     test("administration pages", async ({ page }) => {
+      test.slow();
       await signInAsAdmin(page, `axe-pages-${colorScheme}`);
       for (const [address, content] of [
         ["/admin", "Pratos, as cenas"],
         ["/admin/obras", "Nova obra"],
         ["/admin/receitas?rascunho=sim", "Nova receita"],
+        ["/admin/ingredientes", "Novo ingrediente"],
+        ["/admin/obras/nova", "Criar obra"],
+        ["/admin/pratos/novo", "Criar prato"],
         ["/admin/pratos?q=nada-com-este-nome", "Nada encontrado"],
         ["/admin/obras/00000000-0000-0000-0000-000000000000", "Não encontrado"],
       ] as const) {
@@ -89,6 +98,75 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
 
       await page.getByRole("button", { name: "Apagar prato" }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test("administration items, from the title to the recipe", async ({
+      page,
+    }) => {
+      test.slow();
+      const name = `axe-items-${colorScheme}`;
+      await signInAsAdmin(page, name);
+      const series = await add(
+        page,
+        "titles",
+        title(`Série ${name}`, `serie-${name}`, "Series"),
+      );
+      await add(page, `titles/${series.id}/episodes`, { season: 1, number: 1 });
+      const { id: dishId } = await add(
+        page,
+        "dishes",
+        dish(`Sopa ${name}`, `sopa-${name}`),
+      );
+      await add(
+        page,
+        `dishes/${dishId}/appearances`,
+        scene(series.id, { startsAtSeconds: 60, mediaVersion: "Blu-ray" }),
+      );
+      const recipeId = await publishRecipe(page, dishId, name);
+
+      await page.goto(`/admin/obras/${series.id}`);
+      await page.getByText("T1 E1").click();
+      await page.getByText("Adicionar episódio").click();
+      await page
+        .getByRole("button", { name: "Adicionar", exact: true })
+        .click();
+      await expect(
+        page.getByText("Use um número a partir de 1.").first(),
+      ).toBeVisible();
+      await expectAccessible(page);
+
+      await page.goto("/admin/ingredientes?q=axe-items");
+      await page.getByRole("link", { name: `Ingrediente ${name}` }).click();
+      await page.getByRole("button", { name: "Salvar" }).click();
+      await expect(page.getByText("Salvo.", { exact: true })).toBeVisible();
+      await expectAccessible(page);
+
+      await page.goto(`/admin/pratos/${dishId}`);
+      await page.getByText("falta conferir").click();
+      await page
+        .getByRole("button", { name: "Conferir o minuto 1:00" })
+        .click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await expectAccessible(page);
+
+      await page.goto(`/admin/receitas/${recipeId}`);
+      await expect(
+        page.getByRole("button", { name: "Arquivar receita" }),
+      ).toBeVisible();
+      await expectAccessible(page);
+      await page.getByRole("button", { name: "Editar" }).click();
+      await page.getByLabel("Quantidade (opcional)").fill("1.500");
+      await page.getByRole("button", { name: "Salvar rascunho" }).click();
+      await expect(page.getByText("sem ponto de milhar")).toBeVisible();
+      await expectAccessible(page);
+
+      await page.goto(`/admin/receitas/${recipeId}/previa`);
+      const publish = page.getByRole("button", { name: "Publicar" });
+      await expect(publish).toBeVisible();
+      await expectAccessible(page);
+      await publish.click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await expectAccessible(page);
     });
