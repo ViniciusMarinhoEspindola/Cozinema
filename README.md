@@ -2,7 +2,7 @@
 
 **O prato em cena.** Receitas dos pratos que você viu em filmes, séries e animes.
 
-> Em desenvolvimento. Já dá para buscar um prato, escolher a receita e cozinhar com ela no celular.
+> Em desenvolvimento. Já dá para buscar um prato, escolher a receita, cozinhar com ela no celular e manter o catálogo pelo próprio site.
 
 ## Como rodar
 
@@ -66,6 +66,8 @@ O e-mail configurado vira administrador ao entrar, se ainda não houver nenhum. 
 ```sh
 dotnet run --project src/Cozinema.Api -- set-role ana@example.com Administrator
 ```
+
+O administrador mantém o catálogo em http://localhost:3000/admin.
 
 ### Migrations
 
