@@ -173,3 +173,14 @@ export async function publishRecipe(
   );
   return recipe.id;
 }
+
+/** Keeps the page as it was after a save. */
+export async function holdRefresh(page: Page) {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/admin/**", async (route) => {
+    if (route.request().headers()["rsc"]) await released;
+    await route.fallback();
+  });
+  return release;
+}

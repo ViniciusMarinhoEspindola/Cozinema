@@ -5,7 +5,7 @@ import { type ReactNode, useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { write } from "@/lib/api/browser";
-import { useVersions } from "./item-page";
+import { useRefusal, useVersions } from "./item-page";
 import { describeRefusal, FAILED } from "./refusals";
 import { useExits } from "./use-exits";
 
@@ -51,14 +51,19 @@ export function ConfirmAction<T>({
   const versions = useVersions(item);
   const waiting = onlyAsSeen && versions.latest(version) !== version;
   const exits = useExits();
-  const [asking, setAsking] = useState(false);
+  const { keepRefusal } = useRefusal();
+  /** The version on the page when the person was asked. */
+  const [asked, setAsked] = useState<number>();
+  // If someone else changed the item, the page behind the question is not what the person saw anymore.
+  const asking =
+    asked !== undefined && versions.latest(asked) === versions.latest(version);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   // Next.js keeps the page when the person leaves, and an old error would be there on the way back.
   useLayoutEffect(
     () => () => {
-      setAsking(false);
+      setAsked(undefined);
       setError("");
     },
     [],
@@ -67,9 +72,10 @@ export function ConfirmAction<T>({
   async function run() {
     const exitsBefore = exits.current;
     const latest = versions.latest(version);
-    setAsking(false);
+    setAsked(undefined);
     setBusy(true);
     setError("");
+    keepRefusal(undefined);
     const result = await write<T>(method, `${item}${action}?version=${latest}`);
     setBusy(false);
     if (result.status === "ok")
@@ -80,7 +86,9 @@ export function ConfirmAction<T>({
       return;
     }
     if (result.status === "refused") {
-      setError(refusals[result.code] ?? describeRefusal(result.code));
+      const text = refusals[result.code] ?? describeRefusal(result.code);
+      setError(text);
+      keepRefusal({ item, text });
       // Shows what changed, so trying again is a decision about what is there now.
       if (["edit_conflict", "invalid_state", "not_found"].includes(result.code))
         router.refresh();
@@ -100,7 +108,7 @@ export function ConfirmAction<T>({
       <Button
         variant={variant}
         disabled={busy || waiting}
-        onClick={() => setAsking(true)}
+        onClick={() => setAsked(version)}
       >
         {label}
       </Button>
@@ -112,7 +120,7 @@ export function ConfirmAction<T>({
         title={title}
         confirmLabel={confirmLabel}
         cancelLabel={cancelLabel}
-        onCancel={() => setAsking(false)}
+        onCancel={() => setAsked(undefined)}
         onConfirm={run}
       >
         {children}

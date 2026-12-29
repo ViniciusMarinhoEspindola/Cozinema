@@ -3,6 +3,7 @@ import {
   add,
   dish,
   field,
+  holdRefresh,
   publishRecipe,
   scene,
   signInAsAdmin,
@@ -16,17 +17,6 @@ async function hold(page: Page, method: string, address: string) {
   const released = new Promise<void>((resolve) => (release = resolve));
   await page.route(address, async (route) => {
     if (route.request().method() === method) await released;
-    await route.fallback();
-  });
-  return release;
-}
-
-/** Keeps the page as it was after a save. */
-async function holdRefresh(page: Page) {
-  let release = () => {};
-  const released = new Promise<void>((resolve) => (release = resolve));
-  await page.route("**/admin/**", async (route) => {
-    if (route.request().headers()["rsc"]) await released;
     await route.fallback();
   });
   return release;

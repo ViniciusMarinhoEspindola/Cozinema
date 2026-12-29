@@ -245,7 +245,8 @@ test("leaving with changes asks first, and discarding them is for real", async (
   const { id } = await add(
     page,
     "titles",
-    title("Obra Não Salva", "obra-nao-salva"),
+    // It is opened from the list, so its name keeps it in the first page.
+    title("A Obra Não Salva", "obra-nao-salva"),
   );
   await page.goto(`/admin/obras/${id}`);
   const name = field(page, "Nome");
@@ -259,8 +260,8 @@ test("leaving with changes asks first, and discarding them is for real", async (
   await page.getByRole("link", { name: "Obras" }).click();
   await page.getByRole("button", { name: "Sair sem salvar" }).click();
   await expect(page).toHaveURL(/\/admin\/obras$/);
-  await page.getByRole("link", { name: "Obra Não Salva" }).click();
-  await expect(name).toHaveValue("Obra Não Salva");
+  await page.getByRole("link", { name: "A Obra Não Salva" }).click();
+  await expect(name).toHaveValue("A Obra Não Salva");
 
   // Saved: nothing to ask.
   await name.fill("Obra Salva");
