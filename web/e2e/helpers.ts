@@ -78,6 +78,8 @@ export async function tabTo(page: Page, target: Locator) {
 }
 
 export async function expectAccessible(page: Page) {
+  // After a link, Next.js shows the page a moment before its title.
+  await expect(page).toHaveTitle(/\S/);
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
