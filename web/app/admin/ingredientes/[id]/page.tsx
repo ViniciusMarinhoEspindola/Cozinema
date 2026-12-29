@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { signInHref } from "@/features/account";
 import {
   AdminContent,
   AdminProblem,
@@ -30,16 +31,17 @@ async function Content({
 }: Pick<PageProps<"/admin/ingredientes/[id]">, "params">) {
   const { id } = await params;
   const result = await getAdminItem("ingredients", id);
-  if (result.status === "unavailable")
-    return <ItemPage key={id}>{null}</ItemPage>;
-  if (result.status !== "ok")
+  const path = `/admin/ingredientes/${id}`;
+  if (result.status === "unavailable" || result.status === "signed-out")
     return (
-      <AdminProblem status={result.status} path={`/admin/ingredientes/${id}`} />
+      <ItemPage key={id} signIn={signInHref(path)} problem={result.status} />
     );
+  if (result.status !== "ok")
+    return <AdminProblem status={result.status} path={path} />;
 
   const ingredient = result.data;
   return (
-    <ItemPage key={id}>
+    <ItemPage key={id} signIn={signInHref(path)}>
       <h1 className="mb-5 text-4xl">{ingredient.name}</h1>
       <IngredientForm ingredient={ingredient} />
       <section className="mt-10">

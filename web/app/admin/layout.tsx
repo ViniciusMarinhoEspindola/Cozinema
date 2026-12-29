@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/brand/site-header";
-import { AdminNav, AdminSections } from "@/features/admin";
+import { AdminNav, AdminSections, UnsavedChanges } from "@/features/admin";
 
 export const metadata: Metadata = {
   title: {
@@ -22,7 +22,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         <noscript>
           <p className="mb-6">Para mudar o catálogo, ative o JavaScript.</p>
         </noscript>
-        {children}
+        <UnsavedChanges>{children}</UnsavedChanges>
       </main>
     </>
   );

@@ -110,8 +110,8 @@ Todas em `/api/v1/admin`.
 - As telas ficam em `/admin` e usam `noindex`. Visitante é levado ao login, e membro vê que não tem acesso. Quem protege os dados é a API.
 - Funcionam no celular e só com teclado, com as mesmas exigências de [acessibilidade](public-site.md#acessibilidade) do site público.
 - O erro de cada campo aparece junto dele, e o foco vai para o primeiro. O site confere antes o que dá, como campo obrigatório e formato, mas quem decide é a API.
-- Seguir um link ou fechar a página com mudanças não salvas pede confirmação, e sair descarta todas as da página. O que já foi enviado ainda pode ser gravado. No botão de voltar do navegador, o que foi digitado continua lá ao avançar de novo.
-- Se a API não responde, ou se a sessão terminou, o que foi digitado continua na tela, mesmo quando só a atualização da página falha.
+- Seguir um link ou fechar a página com mudanças não salvas pede confirmação, e sair descarta todas as da página. O que já foi enviado ainda pode ser gravado e, se isso termina antes da escolha, o link é seguido. No botão de voltar do navegador, o que foi digitado continua lá ao avançar de novo.
+- Se a API não responde, ou se a sessão terminou, o que foi digitado continua na tela, mesmo quando só a atualização da página falha. O conflito depois de um envio sem resposta avisa que a mudança pode ter sido a da própria pessoa.
 - O endereço é sugerido a partir do nome.
 - Obra é escolhida por busca, sem carregar a lista inteira. Tipo e ano diferenciam as de mesmo nome.
 - O minuto é digitado como `62:30` ou `1:02:30`. A conferência fica na cena, espera a página mostrar o que acabou de ser salvo, pede confirmação e vale para o que está salvo, não para o que está sendo digitado.
