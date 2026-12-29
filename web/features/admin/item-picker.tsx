@@ -13,16 +13,19 @@ type Item = { id: string; name: string };
 export function ItemPicker<T extends Item>({
   name,
   label,
+  hint = "Digite parte do nome.",
   rule,
   refusedChoice,
   path,
   describe,
   selected,
-  selectedDetail,
+  selectedDetail = "",
+  startsFocused = false,
   onSelect,
 }: {
   name: string;
   label: string;
+  hint?: string;
   rule: string;
   /** Error of the chosen item, for example when someone deleted it. */
   refusedChoice: string;
@@ -32,7 +35,9 @@ export function ItemPicker<T extends Item>({
   describe: (item: T) => string;
   selected: Item | null;
   /** The same text as "describe", when it is known. */
-  selectedDetail: string;
+  selectedDetail?: string;
+  /** For a field that the person just asked for. */
+  startsFocused?: boolean;
   onSelect: (item: T | null) => void;
 }) {
   const { touch, clearProblem } = useEditForm();
@@ -65,8 +70,8 @@ export function ItemPicker<T extends Item>({
     </Group>
   ) : (
     <Search<T>
-      {...{ name, label, rule, path, describe }}
-      focus={changed}
+      {...{ name, label, hint, rule, path, describe }}
+      focus={changed || startsFocused}
       onPick={select}
     />
   );
@@ -75,6 +80,7 @@ export function ItemPicker<T extends Item>({
 function Search<T extends Item>({
   name,
   label,
+  hint,
   rule,
   path,
   describe,
@@ -83,6 +89,7 @@ function Search<T extends Item>({
 }: {
   name: string;
   label: string;
+  hint: string;
   rule: string;
   path: string;
   describe: (item: T) => string;
@@ -116,7 +123,7 @@ function Search<T extends Item>({
   const current = wanted && found?.text === wanted ? found : undefined;
   return (
     <div className="flex flex-col gap-2">
-      <Field name={name} label={label} rule={rule} hint="Digite parte do nome.">
+      <Field name={name} label={label} rule={rule} hint={hint}>
         {(control) => (
           <input
             {...control}

@@ -2,7 +2,7 @@
 
 import type { components } from "@/lib/api/schema";
 import { ConfirmAction } from "../confirm-action";
-import { formatClock } from "./clock";
+import { formatClock } from "../clock";
 
 type Schemas = components["schemas"];
 

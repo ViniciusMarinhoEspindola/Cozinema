@@ -38,7 +38,7 @@ const FormContext = createContext<{
 
 /**
  * For fields: their problems, "touch" for a change that the browser does not notice, and "clearProblem" for when
- * the text of the problem would be about the old value.
+ * the text of the problem would be about the old value. The name of a list clears its lines too.
  */
 export function useEditForm() {
   return useContext(FormContext);
@@ -134,10 +134,11 @@ export function EditForm<T>({
 
   function clearProblem(name: string) {
     setFeedback((current) => {
-      if (!current || !(name in current.fields)) return current;
-      const fields = { ...current.fields };
-      delete fields[name];
-      return { ...current, fields };
+      if (!current) return current;
+      const fields = Object.entries(current.fields).filter(
+        ([field]) => field !== name && !field.startsWith(`${name}[`),
+      );
+      return { ...current, fields: Object.fromEntries(fields) };
     });
   }
 

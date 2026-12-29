@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { write } from "@/lib/api/browser";
@@ -15,6 +15,7 @@ export function ConfirmAction<T>({
   item,
   action = "",
   onlyAsSeen = false,
+  variant = "secondary",
   version,
   label,
   title,
@@ -32,6 +33,7 @@ export function ConfirmAction<T>({
   action?: string;
   /** For what confirms the texts on the page: it waits for the page to have what was just saved. */
   onlyAsSeen?: boolean;
+  variant?: "primary" | "secondary";
   version: number;
   label: string;
   title: string;
@@ -53,6 +55,15 @@ export function ConfirmAction<T>({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  // Next.js keeps the page when the person leaves, and an old error would be there on the way back.
+  useLayoutEffect(
+    () => () => {
+      setAsking(false);
+      setError("");
+    },
+    [],
+  );
+
   async function run() {
     const exitsBefore = exits.current;
     const latest = versions.latest(version);
@@ -71,7 +82,8 @@ export function ConfirmAction<T>({
     if (result.status === "refused") {
       setError(refusals[result.code] ?? describeRefusal(result.code));
       // Shows what changed, so trying again is a decision about what is there now.
-      if (result.code === "edit_conflict") router.refresh();
+      if (["edit_conflict", "invalid_state", "not_found"].includes(result.code))
+        router.refresh();
     } else if (result.status === "signed-out") {
       setError("Sua sessão terminou. Entre de novo.");
     } else if (result.status === "failed") {
@@ -86,7 +98,7 @@ export function ConfirmAction<T>({
   return (
     <div className="flex flex-col items-start gap-2">
       <Button
-        variant="secondary"
+        variant={variant}
         disabled={busy || waiting}
         onClick={() => setAsking(true)}
       >

@@ -9,7 +9,7 @@ import { EditForm, useEditForm } from "../edit-form";
 import { Field, LongTextField, TextField } from "../fields";
 import { optionalText, textOf } from "../form-data";
 import { ItemPicker } from "../item-picker";
-import { formatClock, parseClock } from "./clock";
+import { formatClock, parseClock } from "../clock";
 import { versionOfScene } from "./verification";
 
 type Schemas = components["schemas"];

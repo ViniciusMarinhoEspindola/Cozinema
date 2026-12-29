@@ -83,18 +83,27 @@ export function getAccount() {
   return readSignedIn<Schemas["AccountDetails"]>(apiUrl("/me"));
 }
 
-export type AdminList = "titles" | "ingredients" | "dishes";
+export type AdminList = "titles" | "ingredients" | "dishes" | "recipes";
 type AdminListItem = {
   titles: Schemas["AdminTitleItem"];
   ingredients: Schemas["AdminIngredient"];
   dishes: Schemas["AdminDishItem"];
+  recipes: Schemas["AdminRecipeItem"];
 };
 type AdminItem = {
   titles: Schemas["AdminTitle"];
   ingredients: Schemas["AdminIngredient"];
   dishes: Schemas["AdminDish"];
+  recipes: Schemas["AdminRecipe"];
 };
 export type PagedList<T> = { items: T[]; page: number; pageSize: number; total: number };
+
+/** Recipes with changes that are not on the site, the oldest first. */
+export function listOpenDrafts(query: { q?: string; page: number }) {
+  return readSignedIn<PagedList<Schemas["AdminRecipeItem"]>>(
+    apiUrl("/admin/recipes", { ...query, hasDraft: true }),
+  );
+}
 
 /** What the administration maintains, including what is not on the site. */
 export function listAdminItems<K extends AdminList>(list: K, query: { q?: string; page: number }) {
