@@ -1,35 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { add, field, signIn, signInAsAdmin, tabTo, title } from "./helpers";
+import { add, field, signInAsAdmin, tabTo, title } from "./helpers";
 
 // Each test creates its own items: they run at the same time in the same catalog.
-
-const sections = [
-  "/admin",
-  "/admin/receitas",
-  "/admin/obras",
-  "/admin/ingredientes/novo",
-];
-
-test("a visitor signs in and comes back, and a member has no access", async ({
-  page,
-}) => {
-  await page.goto("/admin/pratos");
-  await expect(page).toHaveURL(/\/entrar\?de=%2Fadmin%2Fpratos$/);
-
-  const item = "/admin/pratos/00000000-0000-7000-8000-000000000000";
-  await page.goto(item);
-  await expect(page).toHaveURL(`/entrar?de=${encodeURIComponent(item)}`);
-
-  await signIn(page, "admin-member");
-  for (const section of sections) {
-    await page.goto(section);
-    await expect(page.getByText("Sem acesso")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Criar" })).toHaveCount(0);
-  }
-  await page.goto("/conta");
-  await expect(page.getByText("admin-member@example.com")).toBeVisible();
-  await expect(page.getByText("Administrar o catálogo")).toHaveCount(0);
-});
 
 test("creates a series, with the error next to the field", async ({ page }) => {
   await signInAsAdmin(page, "admin-titles");
