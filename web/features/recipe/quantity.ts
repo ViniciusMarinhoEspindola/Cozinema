@@ -2,7 +2,7 @@ import type { components } from "@/lib/api/schema";
 
 type Unit = components["schemas"]["Unit"];
 
-const units: Record<Unit, readonly [one: string, many: string]> = {
+export const unitNames: Record<Unit, readonly [one: string, many: string]> = {
   Gram: ["g", "g"],
   Milliliter: ["ml", "ml"],
   Liter: ["litro", "litros"],
@@ -73,5 +73,7 @@ export function formatQuantity(
 ): string {
   if (quantity === null) return "a gosto";
   const [text, value] = roundForKitchen(quantity * factor, unit);
-  return unit === null ? text : `${text} ${units[unit][value >= 2 ? 1 : 0]}`;
+  return unit === null
+    ? text
+    : `${text} ${unitNames[unit][value >= 2 ? 1 : 0]}`;
 }
